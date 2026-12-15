@@ -47,10 +47,8 @@ export function mountTrail(trail: HTMLElement) {
   const markers = Array.from(trail.querySelectorAll('.stop'))
   const render = () => {
     const box = trail.getBoundingClientRect()
-    const coords = markers.map((el) => {
-      const r = el.getBoundingClientRect()
-      return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top]
-    })
+    const cards = markers.map((el) => el.getBoundingClientRect())
+    const coords = cards.map((r) => [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top])
     const links = coords.slice(1).map(([x, y], i) => {
       const [from, top] = coords[i]
       const bend = i === 3 ? 1 : i === 7 ? -1 : 0
@@ -60,9 +58,14 @@ export function mountTrail(trail: HTMLElement) {
         : `M${from} ${top} Q ${(x + from) / 2} ${(top + y) / 2 + 14} ${x} ${y}`
       const lit = markers[i].closest('.cleared') !== null
       const built = markers[i].classList.contains('done')
-      return `<g class="${lit ? 'bright-path' : ''}"><path d="${d}" stroke="#643612" stroke-width="${built ? 22 : 14}"/><path d="${d}" stroke="${built ? '#ffc657' : '#ffe4a1'}" stroke-width="${built ? 18 : 10}"/><path d="${d}" stroke="${built ? '#9d4816' : '#b17937'}" stroke-dasharray="${built ? '2 11' : '1 12'}" stroke-width="${built ? 17 : 5}" stroke-linecap="${built ? 'butt' : 'round'}"/></g>`
+      return `<g clip-path="url(#between-cards)" class="${lit ? 'bright-path' : ''}"><path d="${d}" stroke="#643612" stroke-width="${built ? 22 : 14}"/><path d="${d}" stroke="${built ? '#ffc657' : '#ffe4a1'}" stroke-width="${built ? 18 : 10}"/><path d="${d}" stroke="${built ? '#9d4816' : '#b17937'}" stroke-dasharray="${built ? '2 11' : '1 12'}" stroke-width="${built ? 17 : 5}" stroke-linecap="${built ? 'butt' : 'round'}"/></g>`
     })
-    svg.innerHTML = links.join('')
+    // Cut the card interiors out of the trail itself, including after a rotation or a font resize.
+    const holes = cards.map(
+      (r) =>
+        `M${r.left - box.left + 2} ${r.top - box.top + 2}h${r.width - 4}v${r.height - 4}h-${r.width - 4}Z`,
+    )
+    svg.innerHTML = `<defs><clipPath id="between-cards"><path clip-rule="evenodd" d="M-120 -120H${box.width + 120}V${box.height + 120}H-120Z ${holes.join(' ')}"/></clipPath></defs>${links.join('')}`
   }
   const observer = new ResizeObserver(render)
   observer.observe(trail)

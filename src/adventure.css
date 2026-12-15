@@ -44,13 +44,27 @@
   border-radius: 36px 36px 20px 20px;
   padding: 0.37em 0.12em 0.46em;
   min-height: 5.1em;
-  isolation: isolate;
   gap: 0.12em;
-  background: linear-gradient(175deg, #fffbd4, #ffe8b0 72%, #ffcf7b);
+  appearance: none;
+  background-color: var(--card-paper);
+  background-image: linear-gradient(175deg, #fffbd4, transparent 32%, transparent 78%, #ffcf7b);
+  color: #442009;
   transition: filter 0.15s;
 }
 .trail .stop.done {
-  background: linear-gradient(170deg, #f7ffbd, #c7fbbe 80%, #88d89b);
+  background-image: linear-gradient(170deg, #f7ffbd, transparent 34%, transparent 80%, #88d89b);
+  color: #04372a;
+}
+/* The title and progress have their own opaque backing, independent of the button skin. */
+.trail .stop > span,
+.trail .stop > small {
+  background-color: var(--card-paper);
+  border-radius: 6px;
+  text-shadow: none;
+  max-width: 100%;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .stop:nth-child(even) {
   transform: translateY(0.53em);

@@ -35,7 +35,14 @@ export async function setup(browser, url, reduced = true, touch = false, init, s
   if (init) await init(page)
   await page.goto(url)
   const el = (a) => page.locator('[data-act="' + a + '"]').first()
-  const click = (a) => (touch ? el(a).tap() : el(a).click())
+  const click = async (a) => {
+    if (touch) await el(a).tap()
+    else await el(a).click()
+    // Native history traversal completes on popstate, after the button's click handler.
+    if (a === 'exit' || a === 'home') await page.locator('.home').waitFor()
+    if (a === 'worlds') await page.locator('.atlas').waitFor()
+    if (a === 'map') await page.locator('.map-world,.atlas').first().waitFor()
+  }
   const snap = async (name) => {
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: 'evidence/screens/' + name + '.png', fullPage: true })

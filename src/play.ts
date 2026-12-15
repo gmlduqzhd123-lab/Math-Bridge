@@ -222,15 +222,27 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
   ${o.crossing ? `<div class="celebrate" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--angle:${i * 22.5}deg"></i>`).join('')}</div>` : ''}
   <header>${btn(o.teacher ? 'exit' : 'home', logo, 'brand', o.teacher ? '시연 종료하고 시작으로' : '시작 화면')}
   <h1 class="sign ${m.title.length >= 6 ? 'wide' : ''}"><i></i>${m.id} ${m.title}<i></i></h1>
-  <div class="top-actions">${btn(o.teacher ? 'settings' : 'map', icon(o.teacher ? 'gear' : 'map'), 'orb', o.teacher ? '설정' : '모험 지도')}${soundBtn(o.sound)}</div></header>
+  <div class="top-actions">${btn(o.teacher ? 'settings' : 'menu', icon('gear'), 'orb', o.teacher ? '설정' : '판 다시 놓기 및 설정', o.crossing && !o.teacher ? 'disabled' : '')}${soundBtn(o.sound)}</div></header>
   <div class="rules">${axes.map((axis) => `<div class="rule ${axis} ${report ? (report.find((r) => r.axis === axis)?.right ? 'ok' : 'again') : ''} ${'AMXQ'.includes(m[axis]) ? 'long' : 'BF'.includes(m[axis][0]) || m[axis] === 'G' ? 'extended' : ''}">${role(axis)}${o.crossing ? icon('check') : arrow(axis === 'vertical')}${axisLabel(axis)} ${label(m[axis], axis === 'vertical')}</div>`).join('')}</div>
   ${!o.tip && !report && !o.message && !o.crossing ? thinking(m, board, o.aid, coaching || (fresh && (guided || (m.challenge && m.challenge !== 'build')) ? speech : '')) : ''}
   <div class="board" role="group" aria-label="숫자 다리" ${o.crossing ? 'inert' : ''}>${tiles}</div>
   ${retry ? btn('first-look', icon('flag') + `<span><strong>첫 가운데 ${p.first![1]}</strong><small>${changeCenter ? '<span class="extra">다른 가운데로 도전해요 · </span>' : ''}첫 풀이 보기</small></span>`, 'cream goal') : p.phase === 'practice' ? '<p class="retry-tag">다시 연습</p>' : ''}
-  <div class="dock" ${o.crossing ? 'inert' : ''}>
-    <div class="undo-stack">${btn('undo', icon('undo'), 'orb', '한 수 되돌리기', p.undo.length ? '' : 'disabled')}${btn(o.teacher ? 'help' : 'menu', icon(o.teacher ? 'book' : 'gear'), 'orb', o.teacher ? '놀이 방법' : '판 다시 놓기 및 설정')}</div>
-    <div class="rack ${o.destination !== null ? 'waiting-number' : ''}" data-count="${tray.length}" role="group" aria-label="받침대">${inTray || '<p>모두 놓았어요</p>'}</div>
-    <div class="act-stack">
+  <div class="dock" ${o.crossing && o.teacher ? 'inert' : ''}>
+    <div class="undo-stack">${
+      o.teacher
+        ? btn('undo', icon('undo'), 'orb', '한 수 되돌리기', p.undo.length ? '' : 'disabled') +
+          btn('help', icon('book'), 'orb', '놀이 방법')
+        : btn('map', icon('left') + '<span>뒤로</span>', 'orb move-back', '뒤로 · 미션 지도로 가기') +
+          btn(
+            'undo',
+            icon('undo') + '<span>무르기</span>',
+            'orb move-undo',
+            '무르기 · 한 수 되돌리기',
+            o.crossing ? 'disabled' : '',
+          )
+    }</div>
+    <div class="rack ${o.destination !== null ? 'waiting-number' : ''}" data-count="${tray.length}" role="group" aria-label="받침대" ${o.crossing ? 'inert' : ''}>${inTray || '<p>모두 놓았어요</p>'}</div>
+    <div class="act-stack" ${o.crossing ? 'inert' : ''}>
     ${btn('hint', icon('bulb') + (p.hintStep === 2 ? '힌트 다시 보기' : '힌트'), (!complete ? 'honey' : 'teal') + (p.hintStep === 2 ? ' review-hint' : ''))}
     ${btn('check', icon(retry ? 'flag' : 'check') + checkLabel, complete && !changeCenter ? 'honey' : 'teal', checkLabel)}</div>
   </div>

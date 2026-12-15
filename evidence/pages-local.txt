@@ -5,8 +5,8 @@ http://127.0.0.1:4173/Math-Bridge/assets/cave-Dg-L_hAX.webp
 http://127.0.0.1:4173/Math-Bridge/assets/forest-BADbqo4A.png
 http://127.0.0.1:4173/Math-Bridge/assets/friends-DRdOKL37.webp
 http://127.0.0.1:4173/Math-Bridge/assets/grain-1RIVoFoZ.svg
-http://127.0.0.1:4173/Math-Bridge/assets/index-CY6jdPPl.css
-http://127.0.0.1:4173/Math-Bridge/assets/index-LIgrnXjX.js
+http://127.0.0.1:4173/Math-Bridge/assets/index-C09LzsCa.css
+http://127.0.0.1:4173/Math-Bridge/assets/index-Dmk7mLCT.js
 http://127.0.0.1:4173/Math-Bridge/assets/jua-korean-400-normal-WRlc2lCz.woff2
 http://127.0.0.1:4173/Math-Bridge/assets/lake-D6kTWacF.webp
 http://127.0.0.1:4173/Math-Bridge/assets/missions-53yYVRlX.json

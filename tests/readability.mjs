@@ -173,6 +173,13 @@ async function tour(type, width, height) {
       await click('world-' + i)
       await check('world-' + i)
       await check('trail-' + i, true)
+      // Simulate missing button gradients. Text and progress need solid backing on their own.
+      const flat = await page.addStyleTag({
+        content: '.trail .stop {background-image:none!important;background-color:transparent!important}',
+      })
+      const rows = await check('flat-trail-' + i, true)
+      assert(rows.length && rows.every((b) => !b.low), tag + ' world ' + i + ' unpainted card')
+      await flat.evaluate((el) => el.remove())
       const id = ['04', '15', '29', '45', '60'][i - 1]
       await click('open-' + id)
       await check('play-' + id)

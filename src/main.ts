@@ -409,8 +409,53 @@ function route() {
     if (!options.teacher && store.damaged[mode].has(mission.id)) problem()
   }
 }
+// Store only our own route names. Returning to the map must not put the board
+// behind it a second time in the browser's history.
+function trailFor(path: string) {
+  const [view, who, id] = path.split('/')
+  if (path === 'home') return ['home']
+  if (modes.includes(who as Mode)) {
+    const worldsPath = 'worlds/' + who
+    if (view === 'worlds') return ['home', worldsPath]
+    if (view === 'map') return ['home', worldsPath, path]
+    if (view === 'play' && list.some((m) => m.id === id))
+      return ['home', worldsPath, 'map/' + who + '/' + (worldOf(id) + 1), path]
+  }
+  return ['home', path]
+}
+function rememberRoute(trail: string[], replace = false) {
+  history[replace ? 'replaceState' : 'pushState']({ sudari: trail }, '', '#' + trail.at(-1))
+}
+function initRoutes() {
+  history.scrollRestoration = 'manual'
+  const path = location.hash.slice(1) || 'home'
+  // Reloading a saved game keeps its existing Back and Forward entries.
+  if (history.state?.sudari?.at(-1) === path) return
+  if (path === 'home') {
+    history.replaceState({ sudari: ['home'] }, '')
+    return
+  }
+  const trail = trailFor(path)
+  for (let i = 1; i <= trail.length; i++) rememberRoute(trail.slice(0, i), i === 1)
+}
 function go(path: string, replace = false) {
-  history[replace ? 'replaceState' : 'pushState'](null, '', '#' + path)
+  const current: string[] = history.state?.sudari ?? []
+  const ancestor = current.indexOf(path)
+  if (ancestor >= 0 && ancestor < current.length - 1) {
+    close()
+    history.go(ancestor - current.length + 1)
+    return
+  }
+  const next = path === 'activity' ? [...current, path] : trailFor(path)
+  let common = 0
+  while (common < current.length && current[common] === next[common]) common++
+  if (!current.length) {
+    // A hash change outside the game has no known ancestors.
+    rememberRoute([path], replace)
+  } else if (common < next.length) {
+    for (let i = common + 1; i <= next.length; i++)
+      rememberRoute(next.slice(0, i), i === common + 1 && (replace || common < current.length))
+  }
   route()
 }
 function finish() {
@@ -470,7 +515,13 @@ function playAction(a: string) {
     return
   }
   if (a === 'undo') {
-    if (undoMove(p)) afterMove('undo')
+    if (!options.teacher && (options.selected !== null || options.destination !== null)) {
+      options.selected = options.destination = null
+      effect('back')
+      draw('undo')
+      say('선택을 취소했어요.')
+    } else if (undoMove(p)) afterMove('undo')
+    else if (!options.teacher) message('아직 놓은 숫자가 없어요.')
     return
   }
   if (a === 'dismiss') {
@@ -1075,6 +1126,7 @@ async function load() {
     return
   }
   store = new StudentStore(list, matchMedia('(prefers-reduced-motion: reduce)').matches)
+  initRoutes()
   window.addEventListener('popstate', route)
   document.addEventListener('visibilitychange', () => syncAudio(store.data.settings))
   window.addEventListener('pagehide', () => {

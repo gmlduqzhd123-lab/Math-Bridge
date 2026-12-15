@@ -84,7 +84,7 @@ export function mapView(s: StudentStore, list: Mission[], mode: Mode, index: num
   list = list.slice(size * index, size * index + size)
   return world(
     `<header class="nav">${homeBtn}<h1>${name}</h1><div class="nav-end">${soundBtn(s.data.settings.sound)}${activityBtn}</div></header>
- <div class="map-summary">${btn('worlds', icon('map') + '세계 지도', 'teal')}<span>${icon(mode)} ${modeNames[mode]}</span>${stats(records, index)}${btn('journal', icon('book') + '모험 수첩', 'honey')}</div>
+ <div class="map-summary">${btn('worlds', icon('left') + '세계 지도', 'teal', '세계 지도 · 뒤로가기')}<span>${icon(mode)} ${modeNames[mode]}</span>${stats(records, index)}${btn('journal', icon('book') + '모험 수첩', 'honey')}</div>
  ${mode === 'pair' ? btn('alternate-map', icon('pair') + '번갈아 놓기 ' + (s.data.settings.alternate ? '켬' : '끔'), s.data.settings.alternate ? 'honey turn-option' : 'cream turn-option', '', `aria-pressed="${s.data.settings.alternate}"`) : ''}
  <p class="map-tip">${animal(index)}${met ? worlds[index].animal + '와 모험 성공! 수첩에서 친구를 골라요.' : stories[index][0]}</p>
  <div class="trail"><svg class="pathway" aria-hidden="true" fill="none"></svg>${zones

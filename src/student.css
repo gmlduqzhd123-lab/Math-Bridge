@@ -107,6 +107,33 @@
   }
 }
 
+/* Keep navigation and undo in two consistent positions, even on an empty board. */
+.scene .undo-stack :is(.move-back, .move-undo) {
+  flex-direction: column;
+  gap: 0;
+  border-radius: 32%;
+  background-color: #00414a;
+  font-size: clamp(13px, calc(var(--orb, 48px) * 0.255), 19px);
+  line-height: 1.05;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px #00262c;
+}
+.scene .undo-stack :is(.move-back, .move-undo) .icon {
+  width: 1.55em;
+  height: 1.45em;
+  stroke-width: 3;
+  filter: none;
+}
+.scene .undo-stack .move-undo {
+  color: #492304;
+  background: #fff0bf;
+  border-color: #994b14;
+  box-shadow:
+    inset 0 2px 0 #fffbe4,
+    inset 0 -4px 1px #ffc96a,
+    0 3px 0 #653410;
+  text-shadow: none;
+}
 /* Student navigation */
 .home .resume small {
   display: block;
