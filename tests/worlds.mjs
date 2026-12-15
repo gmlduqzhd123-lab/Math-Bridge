@@ -1,3 +1,4 @@
+import { Extra } from '../src/extra-games.ts'
 import { bonusFor } from '../src/journey.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -33,7 +34,10 @@ export async function tour(browser, url) {
       const id = m.id
       await click('open-' + id)
       await layout('미션 ' + id, true)
-      if (i > 0) assert.equal(await page.locator('.buddy.friend-' + (i - 1)).count(), 1)
+      if (i > 0) {
+        assert.equal(await page.locator('.buddy.friend-' + (i - 1)).count(), 1)
+        assert.equal(await page.locator('.puppet [data-gift="' + (i - 1) + '"]').count(), 1)
+      }
       if (m.previous) {
         const prev = await record(String(Number(id) - 1))
         assert.deepEqual((await record(id)).board, prev.first)
@@ -99,6 +103,18 @@ export async function tour(browser, url) {
         if (id === '12') await snap('golden-mistake')
         await click('bonus-' + task.answer)
         assert.equal(await page.locator('.bonus-win').count(), 1)
+        await click('repair-start')
+        const fix = new Extra(m, p.board, 'repair', Number(id))
+        const wrong = fix.hidden.filter((j) => fix.board[j] !== fix.original[j])
+        if (id === '12') {
+          await snap('mentor')
+          await audit('수달 선생님')
+        }
+        for (const j of wrong) await click('quiz-spot-' + j)
+        if (fix.single) await click('quiz-value-' + fix.original[wrong[0]])
+        await click('quiz-check')
+        assert.match(await page.locator('.quiz-note').innerText(), /고마워, 선생님/)
+        await click('close')
         assert.deepEqual(await record(id), p)
       }
       if (m.challenge === 'spare') assert.match(await content(), /남은 숫자/)
@@ -128,19 +144,24 @@ export async function tour(browser, url) {
       await click('map')
     }
     assert.equal(await page.locator('.done').count(), 12)
-    assert.equal(await page.locator('.map-tip .animal').count(), 1)
+    assert.equal(await page.locator('.map-tip .chapter-4 .animal').count(), 3)
+    assert.match(await page.locator('.map-tip').innerText(), /수첩/)
     await click('worlds')
     assert.equal(await page.locator('.isle.reached').count(), i + 1)
     assert.equal(await page.locator('.beacon').count(), i + 1)
     if (i < 4) {
       await click('journal')
       await click('album-' + i)
+      await click('wear-' + i)
+      assert.equal((await g.state()).gifts.pair, i)
+      assert.equal((await g.state()).gifts.solo, null)
       await click('buddy-' + i)
       assert.equal(await el('buddy-' + i).getAttribute('aria-pressed'), 'true')
       await click('close')
       await page.reload()
       await page.waitForSelector('.atlas')
       assert.equal((await g.state()).companions.pair, i)
+      assert.equal((await g.state()).gifts.pair, i)
     }
   }
   await snap('atlas-complete')
@@ -150,6 +171,10 @@ export async function tour(browser, url) {
   await click('journal')
   for (let i = 0; i < worlds.length; i++) {
     await click('album-' + i)
+    await click('wear-' + i)
+    assert.equal((await g.state()).gifts.pair, i)
+    await click('wear-' + i)
+    assert.equal((await g.state()).gifts.pair, null)
     assert.equal(await page.locator('.earned').count(), 6)
     assert.equal(await page.locator('.postcard.souvenir').count(), 5)
     assert.match(await page.locator('.album-note').innerText(), new RegExp(worlds[i].animal))
@@ -187,7 +212,7 @@ export async function tour(browser, url) {
   assert.equal(await page.locator('.isle.reached').count(), 0)
   await g.close()
   console.log(
-    'PASS 다섯 월드 60/60, 깃발 44/44, 친구 5, 동행·교체·해제, 보너스 15/15, 하이파이브, 배지 30, 앨범·모드 격리·내보내기',
+    'PASS 다섯 월드 60/60, 깃발 44/44, 친구 5, 동행·교체·해제, 보너스와 실수 고치기 15/15, 완주 기념품 5개, 하이파이브, 배지 30, 앨범·모드 격리·내보내기',
   )
 }
 export async function extension(browser, url, engine = 'chromium') {

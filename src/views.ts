@@ -1,6 +1,8 @@
 import type { Bonus } from './journey.ts'
 import { season } from './seasons.ts'
-import { stories, bonusCard, highFive } from './party.ts'
+import { centers, dayNumber } from './extra-games.ts'
+import { gifts } from './gifts.ts'
+import { stories, bonusCard, highFive, storyScene } from './party.ts'
 import {
   worlds,
   recordsIn,
@@ -62,7 +64,7 @@ export function home(s: StudentStore, list: Mission[]) {
  ${modes.map((mode) => btn(mode, icon(mode) + modeNames[mode] + icon('right'), mode === 'solo' ? 'honey primary' : 'cream')).join('')}
  ${btn('teacher', icon('teacher') + '교사 시연' + icon('right'), 'cream')}
  </nav>
- <div class="actions">${activityBtn}${btn('help', icon('bulb') + '놀이 방법', 'teal')}</div>
+ <div class="actions quick-play">${btn('today', icon('paw') + (d.stamp === dayNumber() ? '오늘의 모험 ✓' : '오늘의 모험'), 'honey', '오늘의 모험 · 세 문제')}${activityBtn}${btn('help', icon('bulb') + '놀이 방법', 'teal')}</div>
  <p class="ys-credit"><span>© 2026 엽쌤. All rights reserved.</span><a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></p>
  </div>`,
     'home',
@@ -93,13 +95,14 @@ export function mapView(s: StudentStore, list: Mission[], mode: Mode, index: num
   const current = last && records[last] ? last : firstId(index)
   const suggestion = list.slice(size * index, size * (index + 1)).find((m) => !records[m.id]?.first)?.id
   const { name, zones } = worlds[index]
-  const met = totals(records).bridges === size
+  const built = totals(records).bridges
+  const met = built === size
   list = list.slice(size * index, size * index + size)
   return world(
     `<header class="nav">${homeBtn}<h1>${name}</h1><div class="nav-end">${soundBtn(s.data.settings.sound)}${activityBtn}</div></header>
  <div class="map-summary">${btn('worlds', icon('left') + '세계 지도', 'teal', '세계 지도 · 뒤로가기')}<span>${icon(mode)} ${modeNames[mode]}</span>${stats(records, index)}${btn('journal', icon('book') + '모험 수첩', 'honey')}</div>
- ${mode === 'pair' ? btn('alternate-map', icon('pair') + '번갈아 놓기 ' + (s.data.settings.alternate ? '켬' : '끔'), s.data.settings.alternate ? 'honey turn-option' : 'cream turn-option', '', `aria-pressed="${s.data.settings.alternate}"`) : ''}
- <p class="map-tip">${animal(index)}${met ? worlds[index].animal + '와 모험 성공! 수첩에서 친구를 골라요.' : stories[index][0]}</p>
+ ${mode === 'pair' ? '<div class="pair-options">' + btn('alternate-map', icon('pair') + '번갈아 놓기 ' + (s.data.settings.alternate ? '켬' : '끔'), s.data.settings.alternate ? 'honey turn-option' : 'cream turn-option', '', `aria-pressed="${s.data.settings.alternate}"`) + btn('secret-map', '비밀 작전 ' + (s.data.settings.secret ? '켬' : '끔'), s.data.settings.secret ? 'honey turn-option' : 'cream turn-option', '', `aria-pressed="${s.data.settings.secret}"`) + '</div>' : ''}
+ <p class="map-tip">${storyScene(index, built)}${met ? ' 수첩에서 친구를 골라요.' : ''}</p>
  <div class="trail"><svg class="pathway" aria-hidden="true" fill="none"></svg>${zones
    .map((name, i) => {
      const range = list.slice(4 * i, 4 * i + 4)
@@ -200,6 +203,7 @@ export function result(
   const extra =
     (end || met ? btn('worlds', icon('map') + '세계 지도', 'teal') : '') +
     (mode === 'pair' && !teacher ? btn('quiz-start', icon('pair') + '짝에게 문제 내기', 'teal') : '') +
+    (centers(m).length > 1 ? btn('center-pick', '내 숫자로 도전', 'cream') : '') +
     btn('practice', '다시 연습', 'cream', '다시 연습 · 새 숫자로') +
     (practice ? btn('original', p.second ? '두 풀이 보기' : '첫 풀이 보기') : '') +
     (m.allowNewCenter && !p.second ? btn('retry', icon('flag') + '다른 가운데로', 'teal') : '')
@@ -214,7 +218,8 @@ export function result(
  ${met && rescued.length ? `<div class="friend-parade" role="img" aria-label="함께 축하하는 친구들 · ${rescued.map((i) => worlds[i].animal).join(', ')}">${rescued.map(animal).join('')}</div>` : ''}
  ${!teacher && !practice && (compare || p.checks >= 2) ? `<p class="persevere">${compare ? '다른 가운데로 새 길을 찾았어!' : p.checks >= 3 ? '포기하지 않고 해냈구나!' : '잘못 놓은 수를 스스로 고쳤어!'}</p>` : ''}
  ${!teacher && !practice && !compare && !bonus && !met ? nextGoal(records, m) : ''}
- ${met ? `<div class="reunion"><span>${worlds[index].animal}와 만났어요!<small>${stories[index][1]}</small></span></div>` : ''}
+ ${!teacher && !practice && !compare && [3, 6, 9].includes(counts.bridges) ? `<p class="chapter-note">${storyScene(index, counts.bridges)}</p>` : ''}
+ ${met ? `<div class="reunion"><span>${worlds[index].animal}와 만났어요!<small>${stories[index][1]} · ${gifts[index]} 선물!</small></span></div>` : ''}
  ${!compare && m.challenge === 'spare' ? `<p class="leftover">남은 숫자　<b>${m.tiles.find((v) => !b.includes(v))}</b></p>` : ''}
  ${m.previous && !compare ? `<p class="before-line">처음 세로　${line((p.source ?? m.start) as Solution, 'vertical').join(' · ')}　→　지금 세로　${line(b, 'vertical').join(' · ')}</p>` : ''}
  ${unlocked.length ? `<div class="badge-banner">${unlocked.map((b) => btn('journal', b.mark + b.name + ' 획득', 'honey')).join('')}</div>` : ''}

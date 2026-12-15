@@ -139,6 +139,9 @@ async function tour(type, width, height) {
     await page.waitForSelector('.home')
     await check('home')
     await check('footer', true)
+    await click('today')
+    await check('today')
+    await click('close')
     for (const [name, open, close] of [
       ['qr', '[data-qr]', '.yq-close'],
       ['install', '[data-ys-install]', '[data-ysi-close]'],
@@ -181,6 +184,7 @@ async function tour(type, width, height) {
       assert(rows.length && rows.every((b) => !b.low), tag + ' world ' + i + ' unpainted card')
       await flat.evaluate((el) => el.remove())
       const id = ['04', '15', '29', '45', '60'][i - 1]
+      if (i === 1) await click('secret-map')
       await click('open-' + id)
       await check('play-' + id)
       if (i === 1) {
@@ -204,11 +208,22 @@ async function tour(type, width, height) {
           act('check')
         })
         await check('feedback')
+        await click('slot-0')
+        await click('slot-1')
+        assert.equal(await page.locator('.kept-line').count(), 3)
+        await check('kept-line')
+        await click('undo')
+        await click('slot-4')
         await click('tile-6')
         assert.equal(await page.locator('.pos4 span').innerText(), '6')
         await click('check')
         await check('win')
         await check('actions', true)
+        await click('center-pick')
+        await check('center-choice')
+        await click('center-play-3')
+        await check('center-play')
+        await click('close')
         await click('quiz-start')
         await check('quiz-hide')
         await click('quiz-spot-0')
@@ -247,6 +262,7 @@ async function tour(type, width, height) {
         await prompt.locator('summary').tap()
       }
       await click('map')
+      if (i === 1) await click('secret-map')
       await click('worlds')
     }
     await click('home')

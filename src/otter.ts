@@ -1,3 +1,4 @@
+import { costume } from './gifts.ts'
 import { gear } from './habitat.ts'
 import fur from '../sudari-spec/art/otter.png'
 
@@ -13,7 +14,7 @@ const parts = {
 }
 const piece = (k: keyof typeof parts) =>
   `<g class="joint-${k}"><use href="#coat" clip-path="url(#cut-${k})"/></g>`
-export function puppet(world = 0) {
+export function puppet(world = 0, gift: number | null = null) {
   return `<svg class="puppet" aria-hidden="true" viewBox="0 0 1254 1254">
  <defs><radialGradient id="aura"><stop stop-color="#fff68b" stop-opacity=".89"/><stop offset="1" stop-color="#fff985" stop-opacity="0"/></radialGradient>
  <image id="coat" href="${fur}" width="1254" height="1254"/>
@@ -31,6 +32,6 @@ export function puppet(world = 0) {
  <path d="M600 296Q623 254 669 274M880 227Q898 188 934 208" fill="none" stroke="#3b1709" stroke-width="15" stroke-linecap="round"/>
  </g>
  <g class="thinking-face"><path d="M737 317Q833 314 884 263L898 335 876 425 811 465 758 420Z" fill="#ffdfa9"/><path d="M779 364Q802 347 829 352" stroke="#51220b" stroke-linecap="round" stroke-width="13" fill="none"/></g>
- ${world < 3 ? gear(world) : ''}</g>${world >= 3 ? gear(world) : ''}</g>${piece('near')}
+ ${gift !== null ? costume(gift, true) : world < 3 ? gear(world) : ''}</g>${gift !== null ? costume(gift, false) : world >= 3 ? gear(world) : ''}</g>${piece('near')}
  </svg>`
 }

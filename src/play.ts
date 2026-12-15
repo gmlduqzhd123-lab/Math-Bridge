@@ -1,10 +1,11 @@
+import { completed, nextLine } from './lesson.ts'
 import { lastSpace } from './coaching.ts'
 import { season } from './seasons.ts'
 import { trayFor, openings, retryTip, type Difficulty } from './journey.ts'
 import { challengeOf, worldOf, size } from './catalog.ts'
 import { brief, growth } from './habitat.ts'
 import { teacherBar, type Demo, revealBoard } from './teacher.ts'
-import { thinking } from './learning.ts'
+import { thinking, expression } from './learning.ts'
 import { puppet } from './otter.ts'
 import { arrow, backdrop, bridge, flag, friend, icon, logo } from './art.ts'
 import { positions } from './board.ts'
@@ -39,6 +40,9 @@ export interface PlayOptions {
   quickSlot: number | null
   tip: string
   tipLevel: 1 | 2
+  secret: boolean
+  gift: number | null
+  byLine: boolean
   hideFeedback: boolean
 }
 export const colors = ['sky', 'gold', 'sky', 'mint', 'mint']
@@ -62,6 +66,7 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
   const role = (axis: Axis) => {
     if (!o.pair) return ''
     const n = (axis === 'horizontal') !== retry ? 1 : 2
+    if (o.secret) return `<small class="who">${n} 설명 · ${3 - n} 놓기</small>`
     const turn = o.alternate && n === (p.turn ?? (retry ? 2 : 1))
     return `<small class="who ${turn ? 'active' : ''}">${turn ? n + '번 차례' : axisLabel(axis) + ' 친구 ' + n}</small>`
   }
@@ -78,7 +83,7 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
     board[1] === 3 &&
     board[2] === 5 &&
     board[3] === 2
-  const coaching =
+  const baseTip =
     !o.tip &&
     !o.message &&
     !o.crossing &&
@@ -104,6 +109,40 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
                   ? openings[0]
                   : ''
           : ''
+  const focusRow =
+    !o.teacher && !o.crossing && !report && !o.tip && !o.message && o.byLine ? nextLine(m, board) : undefined
+  const previous = p.undo.at(-1)
+  const protectedAxis =
+    !o.teacher &&
+    !o.crossing &&
+    !report &&
+    !o.tip &&
+    !o.message &&
+    (p.held ||
+      (o.byLine &&
+        (axes.find((a) => previous && completed(m, previous, a)) ||
+          axes.find((a) => completed(m, board, a)))))
+  const lost =
+    protectedAxis &&
+    previous &&
+    completed(m, previous, protectedAxis) &&
+    !completed(m, board, protectedAxis) &&
+    o.selected === null &&
+    o.destination === null
+  const lineTip =
+    focusRow === 'horizontal'
+      ? '빛나는 가로줄부터 맞춰 봐!'
+      : focusRow
+        ? '가로 완성! 이제 세로를 이어요.'
+        : ''
+  const explainBy = focusRow && (focusRow === 'horizontal') !== retry ? 1 : 2
+  const secretTip =
+    o.secret && focusRow && o.selected === null && o.destination === null
+      ? `${axisLabel(focusRow)} · ${explainBy}번이 설명하고 ${3 - explainBy}번이 놓아요!`
+      : ''
+  const coaching = lost
+    ? axisLabel(protectedAxis) + '가 바뀌었어. 줄 복구를 누르면 돌아와!'
+    : secretTip || baseTip || (!complete && o.selected === null && o.destination === null ? lineTip : '')
   const speech =
     coaching ||
     (!o.teacher &&
@@ -125,6 +164,12 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
                 ? '가운데는 두 길이 함께 써!'
                 : ''
       : '')
+  const newLine =
+    o.byLine &&
+    o.placed &&
+    previous &&
+    !completed(m, previous, 'horizontal') &&
+    completed(m, board, 'horizontal')
   const reaction = o.tip
     ? 'helping'
     : o.selected !== null
@@ -133,9 +178,11 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
         ? report.some((r) => r.right)
           ? 'wave-paw'
           : 'ponder'
-        : o.placed
-          ? 'placed'
-          : ''
+        : newLine
+          ? 'wave-paw'
+          : o.placed
+            ? 'placed'
+            : ''
   const partial = report?.filter((r) => r.right).length === 1
   const horizontal = board.slice(0, 3).every((v) => v !== null)
   const vertical = [board[3], board[1], board[4]].every((v) => v !== null)
@@ -147,10 +194,12 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
     vertical ? 'down-built' : '',
     complete ? 'built' : '',
     complete && !report && !changeCenter && !o.crossing && o.placed ? 'ready-check' : '',
+    focusRow ? 'guide-' + focusRow : '',
+    lost ? 'can-restore' : '',
     o.selected !== null ? 'has-pick' : '',
     o.streak >= 2 && o.crossing ? 'double-cheer' : '',
     focusAxis ? 'review-' + focusAxis : '',
-    partial ? 'halfway' : '',
+    partial || newLine ? 'halfway' : '',
     !o.teacher && !o.crossing && !report && p.undo.length
       ? complete
         ? 'poised'
@@ -160,11 +209,17 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
       : '',
     !o.teacher && o.placed ? 'step-in' : '',
     o.pair ? 'paired' : '',
+    o.placed &&
+    p.undo.length &&
+    p.undo.at(-1)!.every((v) => v === null || board.includes(v)) &&
+    p.undo.at(-1)!.filter((v) => v !== null).length === board.filter((v) => v !== null).length
+      ? 'traded'
+      : '',
     p.checks >= 2 && report ? 'encourage' : '',
   ].join(' ')
   const face = friend.replace(
     '</div>',
-    puppet(world) +
+    puppet(world, o.gift) +
       `<b class="mood">${o.tip ? icon('bulb') : reaction === 'ponder' ? '?' : reaction === 'wave-paw' ? '✓' : ''}</b><svg class="win-flag" viewBox="0 0 24 24">${icon('flag')}</svg></div>`,
   )
   const mascot =
@@ -216,7 +271,8 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
             .join('')
         : ''
       const focus = demo?.focus
-      const cls = `cell ${last === i ? 'last-space' : ''} ${o.quickSlot === i ? 'quick-filled' : ''} ${hintTarget ? (value === null ? 'can-place' : 'can-swap') : ''} ${focusAxis && belongs(focusAxis) ? 'inspect-line' : ''} ${o.destination === i ? 'aimed' : ''} ${guided && value === null ? 'lesson' : ''} ${focus ? (belongs(focus) ? 'focus-line' : 'fade-line') : ''} ${mark} ${i === 1 && p.phase === 'retry' && value === p.first?.[1] ? 'change-center' : ''} pos${i} ${colors[i]} ${value === null ? 'vacant' : ''} ${pressed ? 'selected' : ''} ${(value ?? 0) > 9 ? 'double' : ''}`
+      const keep = protectedAxis && completed(m, board, protectedAxis) && belongs(protectedAxis)
+      const cls = `cell ${keep ? 'kept-line' : ''} ${focusRow && belongs(focusRow) ? 'focus-row' : ''} ${last === i ? 'last-space' : ''} ${o.quickSlot === i ? 'quick-filled' : ''} ${hintTarget ? (value === null ? 'can-place' : 'can-swap') : ''} ${focusAxis && belongs(focusAxis) ? 'inspect-line' : ''} ${o.destination === i ? 'aimed' : ''} ${guided && value === null ? 'lesson' : ''} ${focus ? (belongs(focus) ? 'focus-line' : 'fade-line') : ''} ${mark} ${i === 1 && p.phase === 'retry' && value === p.first?.[1] ? 'change-center' : ''} pos${i} ${colors[i]} ${value === null ? 'vacant' : ''} ${pressed ? 'selected' : ''} ${(value ?? 0) > 9 ? 'double' : ''}`
       return (
         btn(
           'slot-' + i,
@@ -245,7 +301,7 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
   return `${o.teacher ? teacherTools : ''}<section class="field shade-${o.shade} ${o.teacher ? 'demo' : ''} ${o.teacher && o.large ? 'large' : ''}"><div ${demo?.writing || showing ? 'inert' : ''} class="scene ${built} ${final ? 'finale' : ''} ${o.bridges >= 9 ? 'flourishing' : ''} ${o.reunion ? 'meet' : ''} ${o.zoneWin ? 'zone-win' : ''} ${reaction} ${p.phase === 'practiceResult' ? 'quick' : ''} ${p.phase === 'compare' ? 'flag-win' : ''} ${o.crossing ? 'crossing' : ''} ${o.arrived ? 'arrived' : ''}">
   ${backdrop(world)}${o.teacher ? '' : season(world)}${o.crossing && !o.teacher ? season(world, true, o.reunion || final) : ''}${growth(world, o.bridges, final, o.bridges === size, o.buddy, o.reunion, o.teacher, !o.crossing && !o.teacher && !o.tip && !report && !o.message && !o.aid && !retry && o.selected === null)}${bridge}${flag}${mascot}
   ${speech ? `<p class="chat">${speech}</p>` : ''}
-  ${o.crossing ? `<div class="celebrate" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--angle:${i * 22.5}deg"></i>`).join('')}</div>` : ''}
+  ${o.crossing ? `<div class="cross-trail" aria-hidden="true"><i></i><i></i><i></i></div><div class="celebrate" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--angle:${i * 22.5}deg"></i>`).join('')}</div>` : ''}
   <header>${btn(o.teacher ? 'exit' : 'home', logo, 'brand', o.teacher ? '시연 종료하고 시작으로' : '시작 화면')}
   <h1 class="sign ${m.title.length >= 6 ? 'wide' : ''}"><i></i>${m.id} ${m.title}<i></i></h1>
   <div class="top-actions">${btn(o.teacher ? 'settings' : 'menu', icon('gear'), 'orb', o.teacher ? '설정' : '판 다시 놓기 및 설정', o.crossing && !o.teacher ? 'disabled' : '')}${soundBtn(o.sound)}</div></header>
@@ -261,22 +317,22 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
         : btn('map', icon('left') + '<span>뒤로</span>', 'orb move-back', '뒤로 · 미션 지도로 가기') +
           btn(
             'undo',
-            icon('undo') + '<span>무르기</span>',
+            icon('undo') + (lost ? '<span>줄 복구</span>' : '<span>무르기</span>'),
             'orb move-undo',
-            '무르기 · 한 수 되돌리기',
+            lost ? '무르기 · 맞힌 줄 복구' : '무르기 · 한 수 되돌리기',
             o.crossing ? 'disabled' : '',
           )
     }</div>
     <div class="rack ${o.destination !== null ? 'waiting-number' : ''}" data-count="${tray.length}" role="group" aria-label="받침대" ${o.crossing ? 'inert' : ''}>${inTray || '<p>모두 놓았어요</p>'}</div>
     <div class="act-stack" ${o.crossing ? 'inert' : ''}>
-    ${btn('hint', icon('bulb') + (!o.teacher && o.tip && o.tipLevel === 2 ? '두 수 힌트' : p.hintStep === 2 ? '힌트 다시 보기' : '힌트'), (!complete ? 'honey' : 'teal') + (p.hintStep === 2 ? ' review-hint' : ''))}
+    ${btn('hint', icon('bulb') + (!o.teacher && report && (p.mistakes ?? 0) >= 4 ? '한 칸 도움' : !o.teacher && ((o.tip && o.tipLevel === 2) || (report && (p.mistakes ?? 0) >= 3)) ? '두 수 힌트' : p.hintStep === 2 ? '힌트 다시 보기' : '힌트'), (!complete ? 'honey' : 'teal') + (p.hintStep === 2 ? ' review-hint' : ''))}
     ${btn('check', icon(retry ? 'flag' : 'check') + checkLabel, complete && !changeCenter ? 'honey' : 'teal', checkLabel)}</div>
   </div>
   ${onBoard && !o.crossing ? btn('return', icon('down') + '받침대로', 'cream return') : ''}
   ${!o.tip && !report && !o.message && !o.crossing && !o.aid ? `<p class="phone-brief">${coaching || (o.destination !== null ? '넣을 숫자를 골라요.' : o.selected !== null ? (onBoard ? '다른 수와 바꾸거나 빈칸으로 옮겨요.' : '놓을 칸을 눌러요. ⇄는 바꿔 놓기예요.') : changeCenter ? '가운데 수를 바꾸고 두 길을 다시 이어요.' : complete ? speech || '두 규칙을 모두 맞췄나요?' : speech || '숫자를 누르거나 끌어서 놓아요.')}</p>` : ''}
   ${o.message ? `<div class="toast">${o.message}</div>` : ''}
   ${report ? feedback(m, p, o.clueIndex) : ''}
-  ${o.tip ? `<aside class="guide hint-bubble"><div class="bubble-inner"><header>${icon('bulb')} ${o.tipLevel}단계 힌트</header>${btn('close', icon('close'), 'plain close-guide', '힌트 닫기')}<p>${o.tip}</p><div class="guide-actions">${o.tipLevel === 1 ? btn('hint-next', '2단계 힌트', 'honey') : btn('hint-prev', '1단계 · 다시 보기', 'teal')}</div></div></aside>` : ''}
+  ${o.tip ? `<aside class="guide hint-bubble"><div class="bubble-inner"><header>${icon('bulb')} ${o.tipLevel}단계 힌트</header>${btn('close', icon('close'), 'plain close-guide', '힌트 닫기')}<p>${o.tip}</p><div class="guide-actions">${!o.teacher && !o.byLine && o.difficulty === 1 && (p.mistakes ?? 0) > 0 ? btn('line-tip', '한 줄씩', 'cream') : ''}${o.tipLevel === 1 ? btn('hint-next', '2단계 힌트', 'honey') : btn('hint-prev', '1단계 · 다시 보기', 'teal')}</div></div></aside>` : ''}
   ${o.crossing ? btn('skip', '건너뛰기', 'cream skip') : ''}
   </div>${demo && !showing ? `<canvas aria-label="교사 판서" class="ink ${demo.writing ? 'writing' : ''}"></canvas>` : ''}</section>`
 }
@@ -285,16 +341,20 @@ export function feedback(m: Mission, p: Progress, index: number) {
   const wrong = rows.filter((x) => !x.right)
   const selectedRow = wrong[index] ?? wrong[0]
   const c = p.board[1]!
-  const blocked = wrong.length > 0 && p.checks >= 2 && m.lockedCenter === null && !solveCenter(m, c)
+  const tries = p.mistakes ?? p.checks
+  const blocked = wrong.length > 0 && tries >= 2 && m.lockedCenter === null && !solveCenter(m, c)
   const rule = selectedRow && m[selectedRow.axis]
   const values = selectedRow && line(p.board as Solution, selectedRow.axis)
   let note = selectedRow?.clue
   if (blocked) note = `가운데 ${c}로는 두 줄을 맞출 수 없어요. 가운데를 바꿔 볼까요?`
-  else if (rule && values && p.checks >= 2) {
+  else if (rule && values && tries >= 2) {
     const [a, b, c] = values
     if (rule.startsWith('S')) note = `목표 ${rule.slice(1)}, 지금은 ${a + b + c}예요. 얼마나 차이 날까요?`
     if (rule.startsWith('D') || rule.startsWith('R'))
       note = `${a} → ${b} → ${c}에서 ${rule.slice(1)}씩 ${rule[0] === 'D' ? '커지' : '작아지'}나요?`
+  }
+  if (tries >= 2 && selectedRow && rule && !blocked && rule[0] !== 'S') {
+    note = expression(m, selectedRow.axis, p.board, true)
   }
   const status = rows
     .map((r) => {

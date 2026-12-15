@@ -3,6 +3,7 @@ export function enableDrag(
   main: HTMLElement,
   drop: (value: number, to: number | null) => void,
   invalid: (locked: boolean) => void,
+  preview: (value?: number, slot?: number) => void,
 ) {
   type Gesture = { id: number; x: number; y: number; source: HTMLElement; value: number; ghost?: HTMLElement }
   let gesture: Gesture | undefined
@@ -15,7 +16,10 @@ export function enableDrag(
   }
   function cancel() {
     if (!gesture) return
-    if (gesture.ghost) suppressUntil = performance.now() + 500
+    if (gesture.ghost) {
+      suppressUntil = performance.now() + 500
+      preview()
+    }
     gesture.ghost?.remove()
     gesture.source.classList.remove('lifting')
     main
@@ -53,6 +57,9 @@ export function enableDrag(
     main.querySelector('.drop-target')?.classList.remove('drop-target')
     const target = targetAt(e)
     if (target && target !== g.source) target.classList.add('drop-target')
+    if (target && target !== g.source && target.classList.contains('cell'))
+      preview(g.value, Number(target.dataset.act!.slice(5)))
+    else preview()
   })
   main.addEventListener('pointerup', (e) => {
     const g = gesture

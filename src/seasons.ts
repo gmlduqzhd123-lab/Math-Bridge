@@ -3,7 +3,7 @@ const flower =
   '<path fill="#fff9cf" stroke="#e9a727" d="M16 10C7 -7 1 11 10 14C-6 12 2 30 13 21C7 36 26 34 20 21C31 31 38 13 22 14C34 5 19 -3 16 10Z"/><circle cx="16" cy="16" r="5" fill="#ffba16"/>'
 const butterfly =
   '<g stroke="#522b13" stroke-width="1.2"><path fill="#ffb116" d="M16 16Q-6 -7 5 18Q2 32 16 22Q31 31 27 17Q39 -6 16 16Z"/><path fill="#fff3ae" d="M5 8L13 15L6 13M26 8L19 15L26 13"/><path d="M16 11V24" stroke-width="3"/></g>'
-const fish =
+export const fish =
   '<path fill="#ffba44" stroke="#aa4c0b" d="M9 15L1 8V24L9 18Q20 29 31 16Q19 3 9 15Z"/><circle cx="24" cy="15" r="1.7" fill="#1d3536"/><path stroke="#fffcc9" stroke-width="3" d="M16 11Q13 16 16 21"/>'
 const petal =
   '<path d="M16 29C-1 23 1 -1 12 4L16 9L20 4C33 -1 29 23 16 29Z" fill="#ffb4cd" stroke="#fff2db" stroke-width="1.6"/><path d="M16 16L16 29" stroke="#d35473"/>'

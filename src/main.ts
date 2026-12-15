@@ -1,8 +1,11 @@
 import { lastSpace, twoChoices, guidedClue, type Fork } from './coaching.ts'
 import { trayFor } from './journey.ts'
 import { positions } from './board.ts'
+import { Extra, challenge, daily, centers, dayNumber } from './extra-games.ts'
 import { Riddle, riddleView } from './riddle.ts'
 import { followSelection, rememberTiles } from './student.ts'
+import { fish } from './seasons.ts'
+import { wardrobe, gifts } from './gifts.ts'
 import { greet } from './party.ts'
 import {
   bonusFor,
@@ -46,6 +49,8 @@ import { effect, puzzleMix, syncAudio, speakRule, stopVoice } from './audio.ts'
 import './audio.css'
 import './student.css'
 import './playful.css'
+import './adventure-plus.css'
+import { completed, previewAt, showExample, suggestSpace } from './lesson.ts'
 import { download, modes, StudentStore } from './storage.ts'
 import {
   activity,
@@ -79,6 +84,7 @@ const cancelDrag = enableDrag(
     effect('again')
     message(locked ? '자물쇠가 있는 가운데는 옮길 수 없어요.' : '숫자를 다리의 칸 안에 놓아 주세요.')
   },
+  previewMove,
 )
 const dialog = document.querySelector('dialog')!
 const live = document.getElementById('live')!
@@ -91,6 +97,8 @@ let mode: Mode = 'pair',
 let review: { m: Mission; p: Progress; mode: Mode } | null = null
 let world = 0
 let bonus: Bonus | undefined
+let dayTrip: Extra[] = []
+let dateOfTrip = 0
 let quiz: Riddle | undefined
 let fork: Fork | undefined
 let stage = 0,
@@ -100,6 +108,9 @@ let cancelScene = () => {},
   toastTimer = 0,
   nudgeTimer = 0
 const options: PlayOptions = {
+  secret: false,
+  gift: null,
+  byLine: false,
   quickSlot: null,
   sound: false,
   streak: 0,
@@ -158,6 +169,7 @@ function close() {
   review = null
   fork = undefined
   quiz = undefined
+  dayTrip = []
 }
 dialog.addEventListener('cancel', (e) => {
   e.preventDefault()
@@ -215,6 +227,77 @@ function clearTransient() {
   options.tipLevel = 1
   stage = 0
 }
+function previewMove(value?: number, slot?: number) {
+  const scene = main.querySelector('.scene')
+  const last = scene?.querySelector<HTMLElement>('.preview-math')
+  const text =
+    scene &&
+    value !== undefined &&
+    slot !== undefined &&
+    !options.teacher &&
+    !options.crossing &&
+    options.difficulty !== 2 &&
+    editing(p) &&
+    !dialog.open
+      ? previewAt(mission, p.board, value, slot, options.difficulty === 0 || options.aid === 2)
+      : ''
+  if (!text || !scene) {
+    last?.remove()
+    return
+  }
+  if (last?.innerText === text) return
+  const card = last ?? document.createElement('div')
+  card.className = 'toast preview-math'
+  card.setAttribute('role', 'status')
+  card.innerText = text
+  if (!last) scene.append(card)
+}
+function lookAhead(event: Event) {
+  if (screen !== 'play' || options.teacher) return
+  const target = (event.target as Element).closest<HTMLElement>('.cell,.tile')
+  if (!target) return
+  const act = target.dataset.act!
+  if (act?.startsWith('slot-') && options.selected !== null)
+    previewMove(options.selected, Number(act.slice(5)))
+  if (act?.startsWith('tile-')) {
+    const slot =
+      options.destination ??
+      (options.selected === null
+        ? (lastSpace(p.board) ?? options.quickSlot)
+        : p.board.indexOf(options.selected))
+    if (slot !== null && slot >= 0) previewMove(Number(act.slice(5)), slot)
+  }
+}
+for (const type of ['pointerover', 'focusin', 'pointerdown']) main.addEventListener(type, lookAhead)
+for (const type of ['pointerout', 'focusout', 'pointercancel', 'pointerup'])
+  main.addEventListener(type, () => previewMove())
+main.addEventListener('pointerdown', () => {
+  main.querySelector('.scene')?.classList.add('example-over')
+  main.querySelectorAll('.example-strip').forEach((e) => e.remove())
+})
+const seenRules = new Set<string>()
+function introduceRules() {
+  if (
+    options.teacher ||
+    store.data.settings.reduced ||
+    options.difficulty === 2 ||
+    !editing(p) ||
+    p.checked ||
+    p.undo.length
+  )
+    return
+  const host = main.querySelector<HTMLElement>('.scene')
+  if (!host) return
+  const playNext = () => {
+    if (!host.isConnected || dialog.open || document.hidden || host.classList.contains('example-over')) return
+    const a = axes.find((axis) => !seenRules.has(mission[axis][0]))
+    if (!a) return
+    seenRules.add(mission[a][0])
+    showExample(host, mission, a, false)
+    setTimeout(playNext, 3500)
+  }
+  playNext()
+}
 function draw(target?: string, goTop = false) {
   resultObserver?.disconnect()
   cancelDrag()
@@ -229,7 +312,17 @@ function draw(target?: string, goTop = false) {
   options.sound = store.data.settings.sound
   options.pair = !options.teacher && mode === 'pair'
   options.difficulty = options.teacher ? 1 : store.data.settings.difficulty
+  options.secret = options.pair && store.data.settings.secret
+  options.byLine =
+    options.secret || (!options.teacher && (options.difficulty === 0 || store.data.settings.byLine))
   options.aid = store.data.settings.aid
+  const gift = store.data.gifts[mode]
+  options.gift =
+    !options.teacher &&
+    gift !== null &&
+    totals(recordsIn(store.data.recordsByMode[mode], gift)).bridges === size
+      ? gift
+      : null
   const buddy = store.data.companions[mode]
   options.buddy =
     !options.teacher &&
@@ -322,11 +415,22 @@ function draw(target?: string, goTop = false) {
       if (dialog.open || document.hidden) return
       const scene = main.querySelector('.scene')
       if (!scene) return
+      const space = suggestSpace(mission, p.board)
+      if (space >= 0) scene.querySelector('.pos' + space)?.classList.add('start-space')
+      else scene.querySelector('[data-act="check"]')?.classList.add('start-space')
       const line = p.board.includes(null)
         ? p.board[1] === null
           ? '가운데 수부터 골라 볼까?'
           : '빈칸을 누르고 숫자를 골라 봐!'
         : '다리 확인으로 두 줄을 살펴봐!'
+      scene.classList.add('pond-break')
+      if (!store.data.settings.reduced)
+        scene
+          .querySelector('.otter')
+          ?.insertAdjacentHTML(
+            'beforeend',
+            `<svg viewBox="0 0 32 32" class="watch-fish" aria-hidden="true">${fish}</svg>`,
+          )
       if (p.phase === 'play' && p.undo.length === 0 && (p.intro || mission.start)) return
       let chat = scene.querySelector('.chat')
       if (!chat) {
@@ -432,6 +536,7 @@ function route() {
     main.querySelector<HTMLElement>('.stop.current')?.scrollIntoView({ block: 'nearest' })
   }
   if (screen === 'play') {
+    introduceRules()
     say(title(mission) + (p.phase === 'retry' ? ' 재도전 이어하기' : ''))
     if (!options.teacher && store.damaged[mode].has(mission.id)) problem()
   }
@@ -596,6 +701,10 @@ function playAction(a: string) {
     }
     options.message = ''
     options.selected = null
+    if (outcome === 'wrong' && !options.teacher) {
+      p.mistakes = (p.mistakes ?? 0) + 1
+      p.held = axes.find((a) => completed(mission, p.board, a))
+    }
     if (outcome !== 'duplicate') persist()
     if (outcome !== 'success') {
       effect('again')
@@ -628,15 +737,22 @@ function playAction(a: string) {
     return
   }
   if (a === 'hint' || a === 'hint-next' || a === 'hint-prev') {
-    if (a === 'hint' && options.tip && options.tipLevel === 2 && !options.teacher) {
+    const guided = p.checked && (p.mistakes ?? 0) >= 3 && !options.tip
+    if (a === 'hint' && ((options.tip && options.tipLevel === 2) || guided) && !options.teacher) {
       const choice = twoChoices(mission, p, trayFor(mission, p, options.difficulty === 0))
       if (!choice) {
         message('두 줄을 다 맞췄는지 다리 확인을 눌러 봐!')
         return
       }
+      if (guided) {
+        hint(p)
+        hint(p)
+        persist()
+      }
+      const help = guided && (p.mistakes ?? 0) >= 4
       modal(
         positions[choice.slot] + ' 칸에 어울리는 수는?',
-        `<p>지금 놓은 수를 최대한 살려 보자. 한 수만 같이 골라 봐!</p><div class="actions fork-picks">${choice.choices.map((v) => btn('choose-' + v, String(v), 'honey')).join('')}</div><p role="status" class="fork-note">다리에 있는 수를 고르면 위치가 바뀌어요.</p>`,
+        `<p>지금 놓은 수를 최대한 살려 보자. 한 수만 같이 골라 봐!</p><div class="actions fork-picks">${choice.choices.map((v) => btn('choose-' + v, String(v), 'honey')).join('')}</div><p role="status" class="fork-note">다리에 있는 수를 고르면 위치가 바뀌어요.</p>${help ? btn('place-together', '수달과 한 칸 놓기', 'teal') : ''}`,
         'fork-sheet',
       )
       fork = choice
@@ -658,6 +774,15 @@ function playAction(a: string) {
     options.message = ''
     draw(options.tipLevel === 1 ? 'hint-next' : 'close')
     say(options.tipLevel + '단계 힌트. ' + options.tip)
+    return
+  }
+  if (a === 'line-tip') {
+    store.data.settings.byLine = true
+    persist()
+    options.tip = ''
+    options.hideFeedback = true
+    draw('hint')
+    say('가로부터 한 줄씩 도와줄게. 놀이 설정에서 끌 수 있어!')
     return
   }
   if (a === 'first-look' && p.first)
@@ -772,6 +897,7 @@ function settings() {
   <input id="effects-volume" aria-label="효과음 크기" type="range" min="0" max="100" step="5" value="${d.effectsVolume}">
   </div>${options.teacher ? '' : `<fieldset class="assist-config difficulty"><legend>난이도</legend><div class="actions">${difficulties.map((name, i) => btn('difficulty-' + i, name, d.difficulty === i ? 'teal' : 'cream', '', `aria-pressed="${d.difficulty === i}"`)).join('')}</div><p>${difficultyHelp[d.difficulty]}</p></fieldset>`}<fieldset class="assist-config"><legend>학습 도움</legend><div class="actions">${aids.map((label, i) => btn('aid-' + i, label, i === d.aid ? 'teal' : 'cream', '', `aria-pressed="${i === d.aid}"`)).join('')}</div>
     <p>${['확인을 누를 때 두 규칙을 검사해요.', '놓은 숫자로 두 식을 만들어요.', '현재 합과 차이, 계산값도 표시해요.'][d.aid]}</p>
+    ${!options.teacher ? btn('by-line', '한 줄씩 풀기 ' + (d.difficulty === 0 || d.byLine ? '켬' : '끔'), d.byLine || d.difficulty === 0 ? 'teal' : 'cream', '', d.difficulty === 0 ? 'disabled aria-pressed="true"' : `aria-pressed="${d.byLine}"`) + '<p>가로부터 한 줄씩 비춰요. 쉬움에서는 항상 켜져요.</p>' : ''}
     ${btn('alternate', '번갈아 놓기 ' + (d.alternate ? '켬' : '끔'), d.alternate ? 'teal' : 'cream', '', `aria-pressed="${d.alternate}"`)}
     <p>짝과 도전에서 한 수마다 다음 친구를 알려요.</p></fieldset><div class="actions">
  ${btn('motion', '동작 줄이기 ' + (d.reduced ? '켬' : '끔'), 'cream', '', `aria-pressed="${d.reduced}"`)}
@@ -862,29 +988,86 @@ function demoAction(a: string, d: Demo) {
   return true
 }
 function handle(a: string) {
-  if (
-    a.startsWith('quiz-') &&
-    mode === 'pair' &&
-    screen === 'play' &&
-    !options.teacher &&
-    !editing(p) &&
-    !options.crossing
+  const resultOpen = screen === 'play' && !options.teacher && !editing(p) && !options.crossing
+  if (a === 'center-pick' && resultOpen) {
+    modal(
+      '내 숫자로 도전',
+      `<p>어떤 수를 가운데 놓고 시작할까?</p><div class="actions fork-picks">${centers(mission)
+        .map((c) => btn('center-play-' + c, String(c), 'honey'))
+        .join('')}</div><p>새 다리를 만들어도 첫 풀이와 깃발은 그대로야.</p>`,
+      'fork-sheet',
+    )
+    return
+  }
+  let first = false
+  if (a === 'today' && screen === 'home') {
+    dateOfTrip = dayNumber()
+    dayTrip = daily(list, store.data.recordsByMode.solo, store.data.settings.difficulty, dateOfTrip)
+    quiz = dayTrip[0]
+    first = true
+  } else if (
+    a === 'trip-next' &&
+    quiz instanceof Extra &&
+    quiz.stage === 'won' &&
+    quiz.round > 0 &&
+    quiz.round < 3
   ) {
-    if (a === 'quiz-start') quiz = new Riddle(mission, p.board)
+    quiz = dayTrip[quiz.round]
+    first = true
+  } else if (a === 'repair-start' && resultOpen && bonus) {
+    quiz = new Extra(mission, p.board as number[], 'repair', Number(mission.id))
+    first = true
+  } else if (a.startsWith('center-play-') && resultOpen) {
+    quiz = challenge(mission, Number(a.split('-')[2]))
+    first = true
+  } else if (a === 'quiz-start' && resultOpen && mode === 'pair') {
+    quiz = new Riddle(mission, p.board)
+    first = true
+  }
+  if (first || (a.startsWith('quiz-') && dialog.open && quiz)) {
     if (!quiz) return
-    quiz.act(a)
-    const view = riddleView(quiz)
+    if (!first) quiz.act(a)
+    const extra = quiz instanceof Extra ? quiz : null
+    const won = quiz.stage === 'won'
+    if (extra?.round === 3 && won) {
+      store.data.stamp = dateOfTrip
+      save()
+      draw()
+    }
+    const nextRound = extra && extra.round > 0 && extra.round < 3
+    const done = extra
+      ? nextRound
+        ? btn('trip-next', '다음 문제', 'honey')
+        : btn('close', '마치기', 'honey')
+      : undefined
+    const view = riddleView(quiz, done, extra?.repair && !extra.single)
     const keep = dialog.scrollTop
-    const next =
-      quiz.stage === 'won' ? 'quiz-again' : a === 'quiz-start' || a === 'quiz-again' ? 'quiz-spot-0' : a
-    modal(view.title, view.html, 'quiz-dialog', next)
-    if (a !== 'quiz-start') dialog.scrollTop = keep
+    const next = won
+      ? extra
+        ? nextRound
+          ? 'trip-next'
+          : 'close'
+        : 'quiz-again'
+      : first || a === 'quiz-again'
+        ? 'quiz-spot-' + (quiz.hidden[0] ?? 0)
+        : a
+    const prize = extra?.round === 3 && won
+    const title = prize
+      ? '오늘의 모험 성공!'
+      : extra
+        ? won
+          ? '다리를 이었어요!'
+          : extra.headline
+        : view.title
+    const stamp = prize ? `<div class="trip-stamp">${icon('paw')}세 다리 완성!</div>` : ''
+    modal(title, stamp + view.html, 'quiz-dialog' + (prize ? ' stamped' : ''), next)
+    if (!first && !won) dialog.scrollTop = keep
     if (!dialog.contains(document.activeElement) || document.activeElement === dialog)
       dialog
         .querySelector<HTMLButtonElement>('.quiz-grid button:not(:disabled),.actions button:not(:disabled)')
         ?.focus({ preventScroll: true })
     say(view.text)
-    if (a === 'quiz-check') effect(quiz.stage === 'won' ? 'gold' : 'again')
+    if (a === 'quiz-check') effect(won ? 'gold' : 'again')
     return
   }
   if (a.startsWith('read-') && screen === 'play' && !options.crossing) {
@@ -893,6 +1076,7 @@ function handle(a: string) {
     message(options.sound ? text : '소리를 켜면 읽어 줘요. ' + text)
     const rule = main.querySelector('.rule.' + axis)
     const scene = main.querySelector('.scene')
+    if (!options.teacher) showExample(main, mission, axis, store.data.settings.reduced)
     rule?.classList.add('speaking')
     scene?.classList.add('read-' + axis)
     if (options.sound)
@@ -901,6 +1085,11 @@ function handle(a: string) {
         scene?.classList.remove('read-' + axis)
         if (!ok && rule?.isConnected) message(text)
       })
+    return
+  }
+  if (a === 'place-together' && fork && dialog.open) {
+    const value = fork.choices.find((v) => fork!.valid.includes(v))
+    if (value !== undefined) handle('choose-' + value)
     return
   }
   if (a.startsWith('choose-') && fork && dialog.open) {
@@ -945,6 +1134,14 @@ function handle(a: string) {
       tag.textContent = '♥'
       friend.querySelector('.pal-heart')?.remove()
       friend.append(tag)
+      if (!store.data.settings.reduced) {
+        main
+          .querySelector('.otter .joint-arm')
+          ?.animate(
+            [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-54deg)' }, { transform: 'rotate(0deg)' }],
+            { duration: 480, iterations: 2 },
+          )
+      }
       if (!store.data.settings.reduced)
         friend
           .querySelector('.animal')
@@ -995,9 +1192,16 @@ function handle(a: string) {
     go('map/' + mode + '/' + a.slice(6))
     return
   }
-  if (a === 'journal' || a.startsWith('album-') || a.startsWith('buddy-')) {
-    const w = a === 'journal' ? world : Number(a.slice(6))
+  if (a === 'journal' || a.startsWith('album-') || a.startsWith('wear-') || a.startsWith('buddy-')) {
+    const w = a === 'journal' ? world : Number(a.split('-')[1])
     const records = store.data.recordsByMode[mode]
+    const earned = totals(recordsIn(records, w)).bridges === size
+    if (a.startsWith('wear-') && earned) {
+      const inventory = store.data.gifts
+      inventory[mode] = inventory[mode] === w ? null : w
+      save()
+      say(gifts[w] + (inventory[mode] === null ? ' 벗었어!' : ' 착용했어!'))
+    }
     if (a.startsWith('buddy-') && totals(recordsIn(records, w)).bridges === size) {
       const companions = store.data.companions
       companions[mode] = companions[mode] === w ? null : w
@@ -1006,7 +1210,9 @@ function handle(a: string) {
     }
     modal(
       '모험 수첩 · ' + modeNames[mode],
-      album(records, w, store.data.companions[mode]) + journal(records, w),
+      album(records, w, store.data.companions[mode]) +
+        wardrobe(w, earned, store.data.gifts[mode]) +
+        journal(records, w),
       'big album',
       a === 'journal' ? 'close' : a,
     )
@@ -1098,7 +1304,17 @@ function handle(a: string) {
       )
     return
   }
+  if (a === 'secret-map' && screen === 'map' && mode === 'pair') {
+    const d = store.data.settings
+    d.secret = !d.secret
+    d.alternate = false
+    save()
+    draw(a)
+    say(d.secret ? '가로는 1번이 설명하고 2번이 놓아요. 세로는 역할을 바꿔요.' : '비밀 작전을 마쳤어요.')
+    return
+  }
   if (a === 'alternate-map' && screen === 'map' && mode === 'pair') {
+    store.data.settings.secret = false
     store.data.settings.alternate = !store.data.settings.alternate
     save()
     draw(a)
@@ -1147,10 +1363,13 @@ function handle(a: string) {
     focus(a, dialog)
     return
   }
-  if (a.startsWith('aid-') || a === 'alternate') {
+  if (a.startsWith('aid-') || a === 'alternate' || a === 'by-line') {
     const settingsData = store.data.settings
-    if (a === 'alternate') settingsData.alternate = !settingsData.alternate
-    else settingsData.aid = Number(a.slice(-1))
+    if (a === 'by-line') settingsData.byLine = !settingsData.byLine
+    else if (a === 'alternate') {
+      settingsData.secret = false
+      settingsData.alternate = !settingsData.alternate
+    } else settingsData.aid = Number(a.slice(-1))
     save()
     draw()
     settings()

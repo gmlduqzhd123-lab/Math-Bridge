@@ -8,6 +8,8 @@ interface Save {
   schemaVersion: 1
   contentVersion: 1
   activeMode: Mode
+  gifts: PerMode<number | null>
+  stamp?: number
   companions: PerMode<number | null>
   settings: {
     difficulty: Difficulty
@@ -16,6 +18,8 @@ interface Save {
     effectsVolume: number
     reduced: boolean
     aid: number
+    secret: boolean
+    byLine: boolean
     alternate: boolean
   }
   lastMissionByMode: PerMode<string | null>
@@ -25,6 +29,7 @@ const blank = (reduced = false): Save => ({
   schemaVersion: 1,
   contentVersion: 1,
   activeMode: 'pair',
+  gifts: { pair: null, solo: null },
   companions: { pair: null, solo: null },
   settings: {
     difficulty: 1,
@@ -33,6 +38,8 @@ const blank = (reduced = false): Save => ({
     effectsVolume: 80,
     reduced,
     aid: 0,
+    secret: false,
+    byLine: false,
     alternate: false,
   },
   lastMissionByMode: { pair: null, solo: null },
@@ -54,6 +61,8 @@ export function validRecord(m: Mission, p: Progress) {
     return false
   const active = playingMission(m, p)
   if (
+    (p.mistakes !== undefined && (!Number.isSafeInteger(p.mistakes) || p.mistakes < 0)) ||
+    (p.held !== undefined && p.held !== 'horizontal' && p.held !== 'vertical') ||
     p.id !== m.id ||
     (p.turn !== undefined && p.turn !== 1 && p.turn !== 2) ||
     !validBoard(active, p.board) ||
@@ -130,6 +139,7 @@ export class StudentStore {
       )
         throw Error()
       this.data.activeMode = d.activeMode
+      if (typeof d.stamp === 'number' && Number.isSafeInteger(d.stamp)) this.data.stamp = d.stamp
       this.data.settings = {
         difficulty: [0, 1, 2].includes(d.settings.difficulty) ? d.settings.difficulty : 1,
         sound: d.settings.sound,
@@ -147,9 +157,14 @@ export class StudentStore {
             : 80,
         reduced: d.settings.reduced,
         aid: [0, 1, 2].includes(d.settings.aid) ? d.settings.aid : 0,
+        secret: d.settings.secret === true && !d.settings.alternate,
+        byLine: d.settings.byLine === true,
         alternate: d.settings.alternate === true,
       }
       for (const mode of modes) {
+        const gift = d.gifts?.[mode]
+        if (typeof gift === 'number' && Number.isInteger(gift) && gift >= 0 && gift < 5)
+          this.data.gifts[mode] = gift
         const pal = d.companions?.[mode]
         if (Number.isInteger(pal) && pal !== null && pal >= 0 && pal < 5) this.data.companions[mode] = pal
         const records = d.recordsByMode[mode]

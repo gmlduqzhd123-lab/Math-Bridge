@@ -86,7 +86,7 @@ export class Riddle {
     }
   }
 }
-export function riddleView(q: Riddle) {
+export function riddleView(q: Riddle, finish?: string, swap = false) {
   const creating = q.stage === 'hide',
     won = q.stage === 'won'
   const rules = axes.map((k) => `<span>${axisLabel(k)} ${label(q.m[k], k === 'vertical')}</span>`).join('')
@@ -105,7 +105,15 @@ export function riddleView(q: Riddle) {
               ' ' +
               (v ?? '물음표') +
               ' ' +
-              (creating ? (v === null ? '다시 보이기' : '숨기기') : v === null ? '빈칸' : '다시 고르기'),
+              (creating
+                ? v === null
+                  ? '다시 보이기'
+                  : '숨기기'
+                : v === null
+                  ? '빈칸'
+                  : swap
+                    ? '바꿀 수 선택'
+                    : '다시 고르기'),
             `aria-pressed="${active}"`,
           )
         : `<span class="${cls}">${face}</span>`
@@ -128,7 +136,7 @@ export function riddleView(q: Riddle) {
   const footer = creating
     ? btn('quiz-pass', '친구에게 건네기', 'honey', '', q.hidden.length ? '' : 'disabled')
     : won
-      ? btn('quiz-again', '역할 바꾸기', 'teal') + btn('close', '함께 끝내기', 'honey')
+      ? (finish ?? btn('quiz-again', '역할 바꾸기', 'teal') + btn('close', '함께 끝내기', 'honey'))
       : btn('quiz-reset', '다시 놓기', 'cream') +
         btn('quiz-check', '다리 확인', 'honey', '', q.board.includes(null) ? 'disabled' : '')
   const text =
