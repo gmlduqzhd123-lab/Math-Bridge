@@ -1,0 +1,18 @@
+{
+  "id": "/Math-Bridge/",
+  "name": "수다리 · 다섯 세계의 모험",
+  "short_name": "수다리",
+  "description": "숫자 타일 다섯 장으로 가로·세로 두 규칙을 맞추는 초등 수학 퍼즐",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#00575b",
+  "theme_color": "#00575b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

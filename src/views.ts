@@ -51,7 +51,7 @@ export function home(s: StudentStore, list: Mission[]) {
         )
       : ''
   return world(
-    `<div class="top-actions">${settingsBtn}${soundBtn(d.settings.sound)}</div>
+    `<div class="top-actions"><button type="button" class="ys-pill" data-ys-install>📲 <span class="ys-wide">앱 </span>설치</button><button type="button" class="ys-pill" data-qr aria-label="QR 코드로 접속">📱 QR</button>${settingsBtn}${soundBtn(d.settings.sound)}</div>
  <div class="intro">
  <h1>${logo}<span class="sr">다섯 세계의 모험</span></h1>
  <div class="wood-title" aria-hidden="true"><i></i>다섯 세계의 모험<i></i></div>
@@ -61,6 +61,7 @@ export function home(s: StudentStore, list: Mission[]) {
  ${btn('teacher', icon('teacher') + '교사 시연' + icon('right'), 'cream')}
  </nav>
  <div class="actions">${activityBtn}${btn('help', icon('bulb') + '놀이 방법', 'teal')}</div>
+ <p class="ys-credit">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></p>
  </div>`,
     'home',
     true,
