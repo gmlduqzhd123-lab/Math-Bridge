@@ -105,6 +105,8 @@ export async function tour(browser, url) {
       if (m.previous) assert.match(await content(), /처음 세로/)
       if (Number(id) % size === 0) {
         assert.equal(await page.locator('.reunion').count(), 1)
+        assert.equal(await page.locator('.friend-parade .animal').count(), i + 1)
+        assert.equal(await page.locator('.student-result h1').innerText(), '다리 12개 완성!')
         assert.match(await content(), new RegExp(w.animal))
         if (i === 4) await snap('reunion')
         await page.reload()
@@ -246,7 +248,16 @@ export async function headers(browser, url) {
   const g = await setup(browser, url, true, true)
   const { page } = g
   await g.load()
-  const screens = [...sizes, [320, 640], [667, 375], [768, 1024], [768, 600]]
+  const screens = [
+    ...sizes,
+    [320, 640],
+    [667, 375],
+    [768, 1024],
+    [768, 600],
+    [320, 480],
+    [320, 568],
+    [360, 585],
+  ]
   for (const [w, h] of screens) {
     await g.size(w, h)
     const issues = await page.evaluate(
@@ -292,5 +303,5 @@ export async function headers(browser, url) {
     assert.deepEqual(issues, [], w + '×' + h + ' ' + JSON.stringify(issues.slice(0, 4)))
   }
   await g.close()
-  console.log('PASS 미션 60개 × 화면 10종, 조작 버튼·규칙·역할 표시 및 게임판 배치 600건')
+  console.log('PASS 미션 60개 × 화면 13종, 조작 버튼·규칙·역할 표시 및 게임판 배치 780건')
 }

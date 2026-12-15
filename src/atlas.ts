@@ -5,14 +5,15 @@ import portrait from './paint/portrait.webp'
 import otter from '../sudari-spec/art/otter.png'
 import { icon, animal, landscapes } from './art.ts'
 import { btn, modeNames } from './controls.ts'
-import { totals, type Progress, type Mode } from './progress.ts'
+import { totals, started, type Progress, type Mode } from './progress.ts'
 import { worlds, worldOf, size, recordsIn, flagCount } from './catalog.ts'
 import type { StudentStore } from './storage.ts'
 
 export function atlas(store: StudentStore, mode: Mode) {
   const records = store.data.recordsByMode[mode]
   const last = store.data.lastMissionByMode[mode]
-  const current = worldOf(last ?? '01')
+  const firstTrip = !Object.values(records).some(started)
+  const current = firstTrip ? 0 : worldOf(last ?? '01')
   const all = totals(records)
   const lights: string[] = []
   const islands = worlds
@@ -23,7 +24,7 @@ export function atlas(store: StudentStore, mode: Mode) {
       const marker = i === current ? `<img class="explorer" alt="" src="${otter}">` : ''
       return btn(
         'world-' + (i + 1),
-        `${marker}${done ? animal(i) : ''}<span class="isle-title"><b>${i + 1}</b>${w.name}</span><span class="isle-stats">${w.topic} <strong>${done ? '✓ ' : ''}${bridges}/${size}</strong></span>`,
+        `${marker}${firstTrip && i === 0 ? '<span class="start-here">여기서 시작!</span>' : ''}${done ? animal(i) : ''}<span class="isle-title"><b>${i + 1}</b>${w.name}</span><span class="isle-stats">${w.topic} <strong>${done ? '✓ ' : ''}${bridges}/${size}</strong></span>`,
         `isle island-${i} ${done ? 'reached' : ''} ${i === current ? 'here' : ''}`,
         '',
         i === current ? 'aria-current="location"' : '',

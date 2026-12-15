@@ -1,7 +1,9 @@
 import { rate, samples, type Cue } from './sounds.ts'
 import musicUrl from './otter-walk.mp3?url'
 
-type Preferences = { sound: boolean; musicVolume: number }
+type Preferences = { sound: boolean; musicVolume: number; effectsVolume: number }
+let effectsLevel = 0.8
+let effectsGain: GainNode | undefined
 let context: AudioContext | undefined
 let player: HTMLAudioElement | undefined
 let gain: GainNode | undefined
@@ -73,7 +75,13 @@ export function syncAudio(prefs: Preferences, gesture = false, away = document.h
   enabled = prefs.sound && !away
   const changed = level !== prefs.musicVolume
   level = prefs.musicVolume
+  effectsLevel = prefs.effectsVolume / 100
   try {
+    if (effectsGain) effectsGain.gain.value = effectsLevel
+    for (const sound of mediaTaps.values()) {
+      sound.volume = effectsLevel
+      if (!effectsLevel) sound.pause()
+    }
     if (!enabled) {
       for (const node of tones) node.stop()
       for (const sound of mediaTaps.values()) sound.pause()
@@ -130,7 +138,7 @@ export function syncAudio(prefs: Preferences, gesture = false, away = document.h
 
 export function effect(name: Cue) {
   const audio = context
-  if (!enabled || document.hidden) return
+  if (!enabled || !effectsLevel || document.hidden) return
   try {
     if (!audio) {
       let sound = mediaTaps.get(name)
@@ -139,6 +147,7 @@ export function effect(name: Cue) {
         sound.dataset.cue = name
         mediaTaps.set(name, sound)
       }
+      sound.volume = effectsLevel
       sound.currentTime = 0
       void sound.play().catch(() => {})
       return
@@ -158,7 +167,12 @@ export function effect(name: Cue) {
     }
     const voice = audio.createBufferSource()
     voice.buffer = buffer
-    voice.connect(audio.destination)
+    if (!effectsGain) {
+      effectsGain = audio.createGain()
+      effectsGain.gain.value = effectsLevel
+      effectsGain.connect(audio.destination)
+    }
+    voice.connect(effectsGain)
     voice.onended = () => {
       voice.disconnect()
       tones.delete(voice)

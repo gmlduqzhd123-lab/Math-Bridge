@@ -24,6 +24,8 @@ export async function journey(browser, url, engine = 'chromium') {
   await click('next')
   await count('.vacant', 2)
   await solve(exampleBoard(data[1]))
+  assert.equal(await page.locator('.success-run').innerText(), '2번 연속 성공!')
+  assert.equal(await page.locator('.student-result h1').innerText(), '다리를 이었어요!')
   await click('next')
   await count('.vacant', 4)
   await solve(exampleBoard(data[2]))

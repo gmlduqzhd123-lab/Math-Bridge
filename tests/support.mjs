@@ -94,8 +94,27 @@ export async function setup(browser, url, reduced = true, touch = false, init, s
       if (document.documentElement.scrollWidth > innerWidth + 1) issues.push('가로 넘침')
       const modal = q('dialog[open]')
       for (const el of (modal || document).querySelectorAll('button,select')) {
+        // Buttons in the scrollable proof must be tappable once scrolled into view,
+        // without moving the always-visible map and next buttons.
+        const panel = el.closest('.student-result .result-body')
+        const prev = panel?.scrollTop
+        if (panel && panel.scrollHeight > panel.clientHeight)
+          panel.scrollTop +=
+            el.getBoundingClientRect().top -
+            panel.getBoundingClientRect().top -
+            (panel.clientHeight - el.offsetHeight) / 2
         const r = el.getBoundingClientRect()
-        if (!r.width) continue
+        if (
+          panel &&
+          r.width &&
+          (r.top < panel.getBoundingClientRect().top - 1 ||
+            r.bottom > panel.getBoundingClientRect().bottom + 1)
+        )
+          issues.push('풀이 안의 버튼 잘림 ' + el.dataset.act)
+        if (!r.width) {
+          if (panel) panel.scrollTop = prev
+          continue
+        }
         if (r.width < 47.9 || r.height < 47.9 || r.x < -0.5 || r.right > innerWidth + 0.5)
           issues.push(el.dataset.act + ' ' + [r.x, r.width, r.height])
         if (game && innerHeight > 700 && (r.bottom > innerHeight + 1 || r.top < -0.5))
@@ -104,12 +123,14 @@ export async function setup(browser, url, reduced = true, touch = false, init, s
           cy = r.top + r.height / 2
         if (cy >= 0 && cy < innerHeight && !el.contains(document.elementFromPoint(cx, cy)))
           issues.push('가림 ' + el.dataset.act)
+        if (panel) panel.scrollTop = prev
       }
       if (game) {
+        const hint = rect('[data-act="hint"]')
         const pieces = [...document.querySelectorAll('.tile')].map((e) => e.getBoundingClientRect())
         for (const r of pieces)
           if (
-            (r.bottom >= rect('[data-act="hint"]').top && innerWidth <= 760) ||
+            (r.left < hint.right && r.right > hint.left && r.bottom > hint.top && r.top < hint.bottom) ||
             r.bottom > rect('.rack').bottom + 1 ||
             r.top < rect('.rack').top - 1
           )

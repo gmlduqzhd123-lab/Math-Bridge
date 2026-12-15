@@ -17,9 +17,11 @@
     inset 0 2px #ffe7a9;
   z-index: -1;
 }
+.scene.plank-0 div.bridge i:nth-child(-n + 5),
+.scene.plank-3 div.bridge i:nth-child(n + 6):nth-child(-n + 9),
 .scene.middle-built div.bridge i:nth-child(n + 10):nth-child(-n + 15),
-.scene.across-built div.bridge i:nth-child(-n + 12),
-.scene.down-built div.bridge i:nth-child(n + 13) {
+.scene.plank-4 div.bridge i:nth-child(n + 16):nth-child(-n + 19),
+.scene.plank-2 div.bridge i:nth-child(n + 20) {
   opacity: 1;
   filter: none;
 }

@@ -1,3 +1,4 @@
+import { followSelection, rememberTiles } from './student.ts'
 import { greet } from './party.ts'
 import {
   bonusFor,
@@ -38,6 +39,7 @@ import { crossing, handleImageFailure } from './scene.ts'
 import { clickCue } from './sounds.ts'
 import { effect, puzzleMix, syncAudio } from './audio.ts'
 import './audio.css'
+import './student.css'
 import { download, modes, StudentStore } from './storage.ts'
 import {
   activity,
@@ -59,11 +61,19 @@ const demoBoards = new Map<string, Demo>()
 let detachInk = () => {}
 let detachTrail = () => {}
 let unlocked: ReturnType<typeof badges> = []
-const cancelDrag = enableDrag(main, (value, to) => {
-  if (screen !== 'play' || !editing(p) || options.crossing || dialog.open) return
-  if (store.data.settings.sound) syncAudio(store.data.settings, true)
-  if (move(mission, p, value, to)) afterMove(to === null ? 'tile-' + value : 'slot-' + to)
-})
+const cancelDrag = enableDrag(
+  main,
+  (value, to) => {
+    if (screen !== 'play' || !editing(p) || options.crossing || dialog.open) return
+    if (store.data.settings.sound) syncAudio(store.data.settings, true)
+    if (move(mission, p, value, to)) afterMove(to === null ? 'tile-' + value : 'slot-' + to)
+  },
+  (locked) => {
+    if (!editing(p) || options.crossing || dialog.open) return
+    effect('again')
+    message(locked ? '자물쇠가 있는 가운데는 옮길 수 없어요.' : '숫자를 다리의 칸 안에 놓아 주세요.')
+  },
+)
 const dialog = document.querySelector('dialog')!
 const live = document.getElementById('live')!
 document.addEventListener('error', handleImageFailure, true)
@@ -83,6 +93,7 @@ let cancelScene = () => {},
   nudgeTimer = 0
 const options: PlayOptions = {
   sound: false,
+  streak: 0,
   selected: null,
   destination: null,
   difficulty: 1,
@@ -147,6 +158,24 @@ dialog.addEventListener('click', (e) => {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close()
   }
 })
+let resultObserver: ResizeObserver | undefined
+function watchResult(body: HTMLElement) {
+  const pager = main.querySelector<HTMLButtonElement>('.page-result')!
+  function refresh() {
+    const end = body.scrollHeight - body.clientHeight
+    const up = body.scrollTop >= end - 2
+    pager.hidden = end < 2
+    pager.classList.toggle('to-top', up)
+    pager.setAttribute('aria-label', up ? '풀이 처음으로' : '풀이 더 보기')
+    pager.title = pager.getAttribute('aria-label')!
+  }
+  body.onscroll = refresh
+  body.addEventListener('toggle', refresh, true)
+  resultObserver = new ResizeObserver(refresh)
+  resultObserver.observe(body)
+  for (const e of body.children) resultObserver.observe(e)
+  refresh()
+}
 function problem() {
   modal('저장 안내', problemInfo(store))
 }
@@ -174,6 +203,7 @@ function clearTransient() {
   stage = 0
 }
 function draw(target?: string, goTop = false) {
+  resultObserver?.disconnect()
   cancelDrag()
   detachInk()
   detachTrail()
@@ -203,9 +233,35 @@ function draw(target?: string, goTop = false) {
   else if (screen === 'map') view = mapView(store, list, mode, world)
   else if (screen === 'activity') view = activity(store, list)
   else if (editing(p) || options.crossing) view = play(mission, p, options)
-  else view = result(mission, p, mode, stage, options.teacher, localTotals, unlocked, options.sound, bonus)
+  else {
+    const rescued = options.reunion
+      ? worlds.flatMap((_, i) =>
+          totals(recordsIn(store.data.recordsByMode[mode], i)).bridges === size ? [i] : [],
+        )
+      : []
+    view = result(
+      mission,
+      p,
+      mode,
+      stage,
+      options.teacher,
+      localTotals,
+      unlocked,
+      options.sound,
+      bonus,
+      options.streak,
+      rescued,
+    )
+  }
+  const previousScroll = goTop ? 0 : main.querySelector('.result-body')?.scrollTop
+  const talkOpen = !goTop && main.querySelector('.talk-tip[open]')
   main.style.setProperty('--ambient', String(-performance.now() / 1000) + 's')
   main.innerHTML = view + problemBtn(store)
+  if (!store.data.settings.reduced) followSelection(main)
+  if (talkOpen) main.querySelector('.talk-tip')?.setAttribute('open', '')
+  const resultBody = main.querySelector('.result-body')
+  if (resultBody && previousScroll) resultBody.scrollTop = previousScroll
+  if (resultBody && !options.teacher) watchResult(resultBody as HTMLElement)
   if (options.placed && target?.startsWith('slot-'))
     main.querySelector(`[data-act="${target}"]`)?.classList.add('just-placed')
   options.placed = false
@@ -291,6 +347,7 @@ function message(text: string) {
   }, 3100)
 }
 function route() {
+  if (trigger !== 'next') options.streak = 0
   bonus = undefined
   unlocked = []
   const [view, who, id] = location.hash.slice(1).split('/')
@@ -362,11 +419,13 @@ function finish() {
   say(main.querySelector('h1')?.textContent || '다리를 이었어요')
 }
 function afterMove(target: string) {
+  const animate = store.data.settings.reduced ? null : rememberTiles(main)
   clearTransient()
   if (options.pair) p.turn = (p.turn ?? (p.phase === 'retry' ? 2 : 1)) === 1 ? 2 : 1
   options.placed = true
   if (!options.teacher) save()
   draw(target)
+  animate?.()
   effect(target === 'undo' || target.startsWith('tile-') ? 'back' : 'set')
 }
 function playAction(a: string) {
@@ -440,6 +499,7 @@ function playAction(a: string) {
     if (outcome !== 'duplicate') persist()
     if (outcome !== 'success') {
       effect('again')
+      if (outcome !== 'duplicate') options.streak = 0
       options.hideFeedback = false
       draw(a)
       say(main.querySelector('.feedback')?.textContent || '')
@@ -448,6 +508,7 @@ function playAction(a: string) {
     unlocked = options.teacher ? [] : badges(records, world).filter((b, i) => b.done && !previous[i].done)
     const zone = unlocked.find((b) => b.index >= 1 && b.index <= 3)
     bonus = zone ? bonusFor(world * 3 + zone.index - 1) : undefined
+    if (!options.teacher && p.phase !== 'practiceResult') options.streak++
     effect('win')
     if (store.data.settings.reduced) {
       finish()
@@ -535,6 +596,15 @@ function playAction(a: string) {
     const next = list[Number(mission.id)]
     go(Number(mission.id) % size === 0 ? 'activity' : next ? 'play/' + mode + '/' + next.id : 'activity')
   }
+  if (a === 'page-result') {
+    const body = main.querySelector<HTMLElement>('.result-body')
+    if (body)
+      body.scrollTop =
+        body.scrollTop + body.clientHeight >= body.scrollHeight - 2
+          ? 0
+          : body.scrollTop + body.clientHeight * 0.82
+    return
+  }
   if (a === 'compare') {
     stage = (stage + 1) % 3
     draw('compare')
@@ -579,6 +649,8 @@ function settings() {
   ${btn('audio', audioLabel(d.sound), 'cream', '', `aria-pressed="${d.sound}"`)}
   <label for="music-volume">배경 음악 <strong id="music-value">${d.musicVolume ? d.musicVolume + '%' : '끔'}</strong></label>
   <input id="music-volume" aria-label="배경 음악 크기" type="range" min="0" max="100" step="5" value="${d.musicVolume}">
+  <label for="effects-volume">효과음 <strong id="effects-value">${d.effectsVolume ? d.effectsVolume + '%' : '끔'}</strong></label>
+  <input id="effects-volume" aria-label="효과음 크기" type="range" min="0" max="100" step="5" value="${d.effectsVolume}">
   </div>${options.teacher ? '' : `<fieldset class="assist-config difficulty"><legend>난이도</legend><div class="actions">${difficulties.map((name, i) => btn('difficulty-' + i, name, d.difficulty === i ? 'teal' : 'cream', '', `aria-pressed="${d.difficulty === i}"`)).join('')}</div><p>${difficultyHelp[d.difficulty]}</p></fieldset>`}<fieldset class="assist-config"><legend>학습 도움</legend><div class="actions">${aids.map((label, i) => btn('aid-' + i, label, i === d.aid ? 'teal' : 'cream', '', `aria-pressed="${i === d.aid}"`)).join('')}</div>
     <p>${['확인을 누를 때 두 규칙을 검사해요.', '놓은 숫자로 두 식을 만들어요.', '현재 합과 차이, 계산값도 표시해요.'][d.aid]}</p>
     ${btn('alternate', '번갈아 놓기 ' + (d.alternate ? '켬' : '끔'), d.alternate ? 'teal' : 'cream', '', `aria-pressed="${d.alternate}"`)}
@@ -822,15 +894,50 @@ function handle(a: string) {
       )
     return
   }
-  if (a.startsWith('difficulty-')) {
+  if (a === 'alternate-map' && screen === 'map' && mode === 'pair') {
+    store.data.settings.alternate = !store.data.settings.alternate
+    save()
+    draw(a)
+    say(
+      store.data.settings.alternate
+        ? '번갈아 놓기를 켰어요. 한 수마다 차례가 바뀌어요.'
+        : '순서 없이 함께 놓아요.',
+    )
+    return
+  }
+  if (a.startsWith('difficulty-') || a === 'easy-keep' || a === 'easy-new') {
     const d = store.data.settings
-    d.difficulty = Number(a.slice(-1)) as Difficulty
+    const easyChoice = a === 'easy-keep' || a === 'easy-new'
+    const choice = easyChoice ? 0 : (Number(a.slice(-1)) as Difficulty)
+    if (
+      a === 'difficulty-0' &&
+      screen === 'play' &&
+      !options.teacher &&
+      editing(p) &&
+      (p.undo.length || p.checked) &&
+      p.phase !== 'retry'
+    ) {
+      modal(
+        '어떻게 도와줄까?',
+        `<p>지금 놓은 숫자를 두고 계산 도움만 받을 수 있어요. 새로 시작하면 이번 판의 숫자만 처음으로 돌아가요.</p><div class="actions">${btn('easy-keep', '지금 판에서 도움받기', 'honey')}${btn('easy-new', '쉬운 판으로 시작하기', 'cream')}</div>`,
+      )
+      return
+    }
+    d.difficulty = choice
     d.aid = d.difficulty === 0 ? 2 : 0
     if (screen === 'play' && !options.teacher && editing(p)) {
-      if (!p.undo.length && !p.checked) prepareStart(mission, p, d.difficulty)
+      if (a === 'easy-new' && (p.phase === 'practice' || p.phase === 'play'))
+        startAttempt(mission, p, p.phase)
+      if (a !== 'easy-keep' && !p.undo.length && !p.checked) prepareStart(mission, p, d.difficulty)
       clearTransient()
     }
     save()
+    if (easyChoice) {
+      close()
+      draw('menu')
+      say(a === 'easy-keep' ? '지금 판에 계산 도움을 켰어요.' : '쉬운 판으로 다시 시작했어요.')
+      return
+    }
     draw()
     settings()
     focus(a, dialog)
@@ -892,14 +999,20 @@ function handle(a: string) {
 }
 dialog.addEventListener('input', (e) => {
   const slider = e.target
-  if (!(slider instanceof HTMLInputElement) || slider.id !== 'music-volume') return
+  if (!(slider instanceof HTMLInputElement) || !['music-volume', 'effects-volume'].includes(slider.id)) return
   const d = store.data.settings
-  d.musicVolume = slider.valueAsNumber
-  if (d.musicVolume > 0) d.sound = true
-  dialog.querySelector('#music-value')!.textContent = d.musicVolume ? d.musicVolume + '%' : '끔'
+  const music = slider.id === 'music-volume'
+  const level = slider.valueAsNumber
+  if (music) d.musicVolume = level
+  else d.effectsVolume = level
+  if (level > 0) d.sound = true
+  dialog.querySelector(music ? '#music-value' : '#effects-value')!.textContent = level ? level + '%' : '끔'
   syncAudio(d, true)
   updateSpeakers()
   save()
+})
+dialog.addEventListener('change', (e) => {
+  if (e.target instanceof HTMLInputElement && e.target.id === 'effects-volume') effect('pick')
 })
 document.addEventListener('click', (e) => {
   const target = (e.target as Element).closest('button, summary')

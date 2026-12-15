@@ -1,3 +1,4 @@
+import { student } from './student.mjs'
 import { music } from './music.mjs'
 import { journey } from './journey.mjs'
 import { tour, extension, headers } from './worlds.mjs'
@@ -15,6 +16,7 @@ try {
   for (const task of [
     music,
     devices,
+    student,
     keyboard,
     recovery,
     fallback,
@@ -41,6 +43,7 @@ try {
     try {
       await music(wb, url, 'webkit')
       await devices(wb, url, 'webkit')
+      await student(wb, url, 'webkit')
       await extension(wb, url, 'webkit')
       await journey(wb, url, 'webkit')
     } finally {

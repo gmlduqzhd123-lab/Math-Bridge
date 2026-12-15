@@ -29,6 +29,9 @@ export const fresh = (m: Mission): Progress => ({
   undo: [],
   checked: false,
 })
+export function started(p: Progress) {
+  return Boolean(p.first || p.undo.length || p.checks || p.maxHint || p.hintStep || p.turn || p.checked)
+}
 export function startAttempt(m: Mission, p: Progress, phase: 'play' | 'practice' | 'retry') {
   if (phase === 'retry' && (!p.first || p.second || !m.allowNewCenter)) return
   if ((phase === 'practice' && !p.first) || (phase === 'play' && p.first)) return

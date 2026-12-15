@@ -1,5 +1,9 @@
 // A tap still uses the normal button click. Crossing the threshold starts a single drag.
-export function enableDrag(main: HTMLElement, drop: (value: number, to: number | null) => void) {
+export function enableDrag(
+  main: HTMLElement,
+  drop: (value: number, to: number | null) => void,
+  invalid: (locked: boolean) => void,
+) {
   type Gesture = { id: number; x: number; y: number; source: HTMLElement; value: number; ghost?: HTMLElement }
   let gesture: Gesture | undefined
   let suppressUntil = 0
@@ -59,6 +63,7 @@ export function enableDrag(main: HTMLElement, drop: (value: number, to: number |
     e.preventDefault()
     if (target && target !== g.source)
       drop(g.value, target.classList.contains('cell') ? Number(target.dataset.act!.slice(5)) : null)
+    else if (!target) invalid(!!document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-locked]'))
   })
   main.addEventListener(
     'click',

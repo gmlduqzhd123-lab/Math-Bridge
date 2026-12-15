@@ -129,7 +129,12 @@ export async function interaction(browser, url) {
   await size(1024, 768)
   await click('map')
   await click('open-01')
-  await drag('tile-2', 'slot-1')
+  // Visiting 04 first still leaves the introductory 01 board with 4 in the tray.
+  const initial = (await record('01')).board
+  assert.deepEqual(initial, [1, 3, 5, 2, null])
+  await drag('tile-4', 'slot-1')
+  assert.match(await page.locator('.toast').innerText(), /자물쇠/)
+  assert.deepEqual((await record('01')).board, initial)
   assert.equal((await record('01')).undo.length, 0)
   await click('menu')
   await click('aid-0')

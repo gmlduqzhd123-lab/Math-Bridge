@@ -15,6 +15,9 @@ async function sample(page) {
         text = node.nodeValue.trim(),
         el = node.parentElement
       if (!text || el.closest('svg,script,option,style,.sr,[hidden]')) continue
+      // A text range can have geometry inside closed details even when only the summary is painted.
+      const closed = el.closest('details:not([open])')
+      if (closed && !closed.querySelector(':scope > summary')?.contains(el)) continue
       const s = getComputedStyle(el)
       if (s.visibility !== 'visible') continue
       const range = new Range()
@@ -28,7 +31,7 @@ async function sample(page) {
         const x = r.x + r.width / 2,
           y = r.y + r.height / 2
         if (!r.width || !r.height || x < 0 || x > innerWidth || y < 0 || y > innerHeight) continue
-        const modal = el.closest('dialog,.yq-card,.ysi-card')
+        const modal = el.closest('dialog,.yq-card,.ysi-card,.result-body')
         if (modal) {
           const top = modal.getBoundingClientRect().top + modal.clientTop
           if (r.y < top || r.bottom > top + modal.clientHeight) continue
@@ -98,7 +101,7 @@ const { url, server } = live ? { url: live } : await serve()
 const all = []
 async function tour(type, width, height) {
   const browser = await type.launch()
-  const tag = type.name() + '-' + width
+  const tag = type.name() + '-' + width + 'x' + height
   try {
     const page = await browser.newPage({
       viewport: { width, height },
@@ -117,7 +120,9 @@ async function tour(type, width, height) {
     const check = async (name, bottom = false) => {
       if (bottom)
         await page.evaluate(() => {
-          const e = document.querySelector('dialog[open],.yq-card,.ysi-card') || document.scrollingElement
+          const e =
+            document.querySelector('dialog[open],.yq-card,.ysi-card,.result-body') ||
+            document.scrollingElement
           e.scrollTop = e.scrollHeight
         })
       await page.evaluate(async () => {
@@ -128,6 +133,7 @@ async function tour(type, width, height) {
       const boxes = await sample(page)
       assert(boxes.length, name)
       all.push({ tag, name, boxes })
+      return boxes
     }
     await page.goto(url)
     await page.waitForSelector('.home')
@@ -207,6 +213,15 @@ async function tour(type, width, height) {
         await check('compare')
         await click('compare')
         await check('explain', true)
+        const prompt = page.locator('.talk-tip')
+        await prompt.locator('summary').tap()
+        await prompt.locator('.pair-talk').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+        const visible = await check('pair-discussion')
+        assert(
+          visible.some((box) => box.name === 'pair-talk'),
+          tag + ' discussion not measured',
+        )
+        await prompt.locator('summary').tap()
       }
       await click('map')
       await click('worlds')
@@ -223,7 +238,7 @@ async function tour(type, width, height) {
     await check('workshop-end', true)
     await click('close')
     // In addition to the five representative boards, cover every sign, rule and rack in both orientations.
-    if (width === 360 || width === 844) {
+    if ((width === 360 && height === 800) || width === 844) {
       for (let i = 1; i <= 60; i++) {
         if ([4, 15, 29, 45, 60].includes(i)) continue
         const id = String(i).padStart(2, '0')
@@ -243,6 +258,8 @@ try {
   for (const [w, h] of [
     [360, 800],
     [844, 390],
+    [320, 568],
+    [360, 585],
     [320, 640],
     [390, 844],
     [667, 375],

@@ -24,6 +24,7 @@ async function probe(page) {
         if (source.buffer?.duration < 1) {
           state.effects++
           state.lastEffect = source
+          state.fxGain = node
           return connect.call(this, node)
         }
         state.level = node
@@ -123,6 +124,26 @@ export async function music(browser, url, engine = 'chromium') {
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
   await running()
   await size(390, 844)
+  await click('menu')
+  const fx = page.locator('#effects-volume')
+  assert.equal(await fx.inputValue(), '80')
+  await fx.press('Home')
+  assert.equal((await state()).settings.effectsVolume, 0)
+  const silent = await count()
+  await click('close')
+  await click('menu')
+  assert.equal(await count(), silent)
+  await running()
+  await fx.press('End')
+  assert.equal((await state()).settings.effectsVolume, 100)
+  await fx.press('ArrowLeft')
+  await click('close')
+  assert.equal(
+    await page.evaluate(() =>
+      mixTest.media ? mixTest.lastEffect.volume : Math.round(mixTest.fxGain.gain.value * 100) / 100,
+    ),
+    0.95,
+  )
   const beforeHint = await count()
   await click('hint')
   assert.equal(await count(), beforeHint + 1)
@@ -152,6 +173,7 @@ export async function music(browser, url, engine = 'chromium') {
   await click('close')
   await page.reload()
   await page.waitForSelector('.board')
+  assert.equal((await state()).settings.effectsVolume, 95)
   assert.equal((await state()).settings.musicVolume, 100)
   assert.equal(await page.evaluate(() => !!mixTest.ctx || !!mixTest.media), false)
   await click('pet')

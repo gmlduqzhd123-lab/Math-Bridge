@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { campaign } from '../src/catalog.ts'
 import { exampleBoard, isWinningBoard, validBoard } from '../src/rules.ts'
 import { prepareStart, playingMission, variations, trayFor, practiceHints } from '../src/journey.ts'
-import { fresh, submit, startAttempt } from '../src/progress.ts'
+import { fresh, hint, started, submit, startAttempt } from '../src/progress.ts'
 import { StudentStore, validRecord } from '../src/storage.ts'
 import { hint2 } from '../src/content.ts'
 const read = (name) => JSON.parse(readFileSync('sudari-spec/data/' + name + '.json', 'utf8'))
@@ -33,6 +33,37 @@ test('보통 첫 네 판의 빈칸 1, 2, 4, 5 및 기존 저장판 우선', () =
   s.save()
   const restored = new StudentStore(list, false, storage)
   assert.deepEqual(restored.open(list[0], 'pair').board, old.board)
+})
+test('지도를 먼저 둘러본 뒤에도 단계별 안내를 제공하고 힌트를 본 판은 보존한다', () => {
+  const storage = {
+    getItem() {
+      return this.text ?? null
+    },
+    setItem(k, v) {
+      this.text = v
+    },
+  }
+  const s = new StudentStore(list, true, storage)
+  for (const mode of ['solo', 'pair']) {
+    for (const m of [list[59], list[2], list[1]]) assert.equal(started(s.open(m, mode)), false)
+    if (mode === 'pair') hint(s.open(list[1], mode))
+    const first = s.open(list[0], mode)
+    assert.equal(first.intro, 1)
+    first.board = exampleBoard(list[0])
+    assert.equal(submit(list[0], first), 'success')
+  }
+  s.save()
+  const restored = new StudentStore(list, false, storage)
+  const next = restored.open(list[1], 'solo')
+  assert.equal(next.intro, 2)
+  assert.equal(next.board.filter((n) => n === null).length, 2)
+  next.board = exampleBoard(list[1])
+  assert.equal(submit(list[1], next), 'success')
+  assert.equal(restored.open(list[2], 'solo').intro, 3)
+  const played = restored.open(list[1], 'pair')
+  assert.equal(played.intro, undefined)
+  assert.equal(played.hintStep, 1)
+  assert.equal(started(played), true)
 })
 test('모든 쉬움 시작판의 선택지로 해결 가능하고 도전에서는 원래 배치를 유지한다', () => {
   for (const m of list) {

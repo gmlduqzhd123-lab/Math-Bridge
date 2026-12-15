@@ -1,5 +1,5 @@
 import { playingMission, prepareStart, variations, type Difficulty } from './journey.ts'
-import { fresh, editing, type Progress, type Mode } from './progress.ts'
+import { fresh, started, editing, type Progress, type Mode } from './progress.ts'
 import { validBoard, isWinningBoard, type Mission } from './rules.ts'
 export const key = 'sudari:forest:v1'
 export const modes = ['pair', 'solo'] as const
@@ -13,6 +13,7 @@ interface Save {
     difficulty: Difficulty
     sound: boolean
     musicVolume: number
+    effectsVolume: number
     reduced: boolean
     aid: number
     alternate: boolean
@@ -25,7 +26,15 @@ const blank = (reduced = false): Save => ({
   contentVersion: 1,
   activeMode: 'pair',
   companions: { pair: null, solo: null },
-  settings: { difficulty: 1, sound: false, musicVolume: 45, reduced, aid: 0, alternate: false },
+  settings: {
+    difficulty: 1,
+    sound: false,
+    musicVolume: 45,
+    effectsVolume: 80,
+    reduced,
+    aid: 0,
+    alternate: false,
+  },
   lastMissionByMode: { pair: null, solo: null },
   recordsByMode: { pair: {}, solo: {} },
 })
@@ -130,6 +139,12 @@ export class StudentStore {
           d.settings.musicVolume <= 100
             ? d.settings.musicVolume
             : 45,
+        effectsVolume:
+          Number.isInteger(d.settings.effectsVolume) &&
+          d.settings.effectsVolume >= 0 &&
+          d.settings.effectsVolume <= 100
+            ? d.settings.effectsVolume
+            : 80,
         reduced: d.settings.reduced,
         aid: [0, 1, 2].includes(d.settings.aid) ? d.settings.aid : 0,
         alternate: d.settings.alternate === true,
@@ -160,7 +175,29 @@ export class StudentStore {
     d.activeMode = mode
     d.lastMissionByMode[mode] = m.id
     const records = d.recordsByMode[mode]
-    if (records[m.id]) return records[m.id]
+    const saved = records[m.id]
+    // A preview of a mission must not consume a lesson. Never replace a played position.
+    const intro =
+      m.id === '01'
+        ? 1
+        : m.id === '02' && records['01']?.first
+          ? 2
+          : m.id === '03' && records['02']?.first
+            ? 3
+            : undefined
+    if (saved) {
+      if (
+        intro &&
+        !saved.intro &&
+        saved.phase === 'play' &&
+        !started(saved) &&
+        same(saved.board, fresh(m).board)
+      ) {
+        saved.intro = intro
+        prepareStart(m, saved, d.settings.difficulty)
+      }
+      return saved
+    }
     const p = fresh(m)
     if (m.previous) {
       const preceding = records[String(Number(m.id) - 1).padStart(2, '0')]?.first
@@ -169,9 +206,7 @@ export class StudentStore {
         p.board = preceding.slice()
       }
     }
-    if (m.id === '01' && !Object.keys(records).length) p.intro = 1
-    if (m.id === '02' && records['01']?.first) p.intro = 2
-    if (m.id === '03' && records['02']?.first) p.intro = 3
+    if (intro) p.intro = intro
     prepareStart(m, p, d.settings.difficulty)
     return (records[m.id] = p)
   }
