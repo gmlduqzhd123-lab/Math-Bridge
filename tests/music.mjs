@@ -9,19 +9,23 @@ async function probe(page) {
     const play = HTMLMediaElement.prototype.play
     HTMLMediaElement.prototype.play = function () {
       if (this.src.includes('otter-walk')) state.media = this
+      if (this.dataset.cue) {
+        state.effects++
+        state.lastEffect = this
+      }
       return play.call(this)
     }
     if (!A) return
-    const osc = A.prototype.createOscillator
-    A.prototype.createOscillator = function () {
-      state.effects++
-      return osc.call(this)
-    }
     const make = A.prototype.createBufferSource
     A.prototype.createBufferSource = function () {
       const source = make.call(this)
       const connect = source.connect
       source.connect = function (node) {
+        if (source.buffer?.duration < 1) {
+          state.effects++
+          state.lastEffect = source
+          return connect.call(this, node)
+        }
         state.level = node
         state.samples = this.context.createAnalyser()
         state.samples.fftSize = 4096
@@ -68,6 +72,8 @@ export async function music(browser, url, engine = 'chromium') {
   await load()
   await size(320, 640)
   await click('settings')
+  const count = () => page.evaluate(() => mixTest.effects)
+  assert.equal(await count(), 0)
   await layout('음량 설정 320')
   const slider = page.locator('#music-volume')
   assert.equal(await slider.inputValue(), '45')
@@ -75,6 +81,7 @@ export async function music(browser, url, engine = 'chromium') {
   assert.equal(await page.evaluate(() => !!mixTest.ctx || !!mixTest.media), false)
   await click('audio')
   await running()
+  assert.equal(await count(), 1)
   await volume(0.33 * 0.45)
   const backend = await page.evaluate(() => (mixTest.media ? 'HTMLAudio' : 'WebAudio'))
   const duration = await page.evaluate(() => mixTest.media?.duration ?? mixTest.sources[0].buffer.duration)
@@ -99,9 +106,12 @@ export async function music(browser, url, engine = 'chromium') {
   await volume(0.33 * 0.5)
   assert.equal((await state()).settings.musicVolume, 50)
   await click('close')
+  assert.equal(await count(), 2)
   await click('solo')
+  assert.equal(await count(), 3)
   await click('sound')
   await paused()
+  assert.equal(await count(), 3)
   await click('sound')
   await running()
   await click('world-1')
@@ -113,7 +123,12 @@ export async function music(browser, url, engine = 'chromium') {
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
   await running()
   await size(390, 844)
+  const beforeHint = await count()
+  await click('hint')
+  assert.equal(await count(), beforeHint + 1)
+  await click('close')
   await click('menu')
+  assert.equal(await count(), beforeHint + 3)
   await slider.press('Home')
   assert.equal((await state()).settings.musicVolume, 0)
   assert.equal((await state()).settings.sound, true)
@@ -122,11 +137,14 @@ export async function music(browser, url, engine = 'chromium') {
   const effects = await page.evaluate(() => mixTest.effects)
   await place(4, 4)
   await click('check')
-  if (backend === 'WebAudio') assert.equal(await page.evaluate(() => mixTest.effects), effects + 5)
+  assert.equal(await page.evaluate(() => mixTest.effects), effects + 3) // pick, place and one success chord
+  if (backend === 'HTMLAudio') await page.waitForFunction(() => mixTest.lastEffect.currentTime > 0)
+  else assert((await page.evaluate(() => mixTest.lastEffect.buffer.duration)) > 0.55)
   await click('sound')
   assert.equal((await state()).settings.sound, false)
   await click('next')
   await click('menu')
+  assert.equal(await count(), effects + 3)
   await slider.press('End')
   await running()
   await volume(0.24)

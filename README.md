@@ -47,12 +47,14 @@ npm run dev
 
 키보드에서는 Tab과 Shift+Tab으로 이동하고 Enter 또는 Space로 선택합니다. 톱니바퀴에서 판을 다시 놓거나 동작 줄이기를 켤 수 있습니다. 음향은 처음에 꺼져 있습니다. 가로 844×390에서는 규칙, 판, 타일과 조작 버튼이 한 화면에 보입니다. 전체 화면은 브라우저에서 지원할 때 사용할 수 있습니다.
 
-### 배경 음악
+### 배경 음악과 효과음
 
 수다리 전용으로 만든 [통통, 숲속 징검다리](./src/otter-walk.mp3)는 80초 길이의 6/8박자 연주곡입니다. 나무 건반과 피리가 멜로디를 주고받습니다.
 
 - 스피커 버튼으로 전체 소리를 켜거나 끕니다. 처음에는 음소거 상태로 시작하고 켤 때만 음악 파일을 불러옵니다. 소리를 켜 둔 채 새로고침하면 첫 버튼 조작부터 재생합니다.
 - 시작 화면이나 게임판의 톱니바퀴에서 **배경 음악** 크기를 조절합니다. 처음 설정은 45%입니다. 0%로 내리면 배경 음악만 멈추고, 음소거 상태에서 크기를 올리면 소리를 켭니다.
+- 효과음만 들을 때는 스피커를 켜고 **배경 음악**을 0%로 맞춥니다. 기본 버튼, 지도 이동, 타일 선택·놓기, 되돌리기, 힌트, 다시 생각하기, 수달 인사, 정답, 황금 다리에 서로 다른 10가지 소리를 넣었습니다. 판정이 있는 버튼에는 결과에 맞는 소리만 한 번 납니다.
+- 나무 두드리는 소리, 물방울, 종소리를 코드로 합성합니다. Web Audio를 사용할 수 없는 환경에서는 빌드할 때 같은 음으로 생성한 WAV 파일을 재생합니다.
 - 지도와 게임판을 오갈 때 곡을 이어서 재생합니다. 문제를 풀 때 음악을 낮추고 탭이 숨겨지면 일시 정지합니다. Web Audio 지원 환경에서는 성공 효과음이 잘 들리도록 음악을 잠시 더 낮춥니다.
 - 완성된 MP3를 앱과 함께 제공합니다. 음원을 다시 합성하려면 Python 3 환경에 NumPy, SciPy, imageio-ffmpeg를 설치한 뒤 `python scripts/score.py`를 실행합니다. 일반 실행과 배포에는 Python이 필요하지 않습니다.
 
@@ -100,6 +102,7 @@ npm run check
 | `npm run build` | TypeScript 정적 검사와 Vite 빌드 |
 | `npm run e2e` | 기존 dist를 임의의 저장소 하위 경로에서 열어 브라우저 검사 및 캡처 |
 | `npm run check` | 단위 테스트, 빌드, 브라우저 검사를 순서대로 실행 |
+| `node tests/readability.mjs` | 빌드 후 Chromium과 WebKit에서 모바일 화면의 실제 배경과 글자 대비를 표본 검사. 명령 뒤에 `360 844`를 붙이면 세로와 가로 한 가지씩 검사 |
 | `node tests/practice.mjs` | 빌드 후 Chromium에서 난이도별 자동 안내와 연습판 360개 전수 검사 |
 | `node scripts/scene.mjs` | 개발 서버에서 세로 태블릿과 교사 시연 추가 확인 |
 | `node scripts/pages.mjs` | 미리보기 서버가 실행 중일 때 지도·복원·앨범·60번과 dist 전체의 HTTP 응답 검증 |
@@ -138,7 +141,7 @@ npm run preview
 | `src/learning.ts`, `src/teacher.ts` | 계산 도움, 두 풀이의 변화량, 시연판과 판서 |
 | `src/adventure.ts`, `src/otter.ts` | 모험 경로, 수첩 배지와 수달의 관절별 동작 |
 | `src/art.ts`, `src/scene.ts`, `src/*.css`, `src/*.svg` | 로컬 원화와 SVG, 반응형 배치, 도착 연출 |
-| `src/audio.ts`, `src/otter-walk.mp3`, `scripts/score.py` | 음악 재생과 효과음, 원곡과 합성 악보 |
+| `src/audio.ts`, `src/sounds.ts`, `src/otter-walk.mp3`, `scripts/score.py` | 음악 재생과 효과음, 원곡과 합성 악보 |
 | `vite.config.ts`, `tsconfig.json`, `package*.json` | 상대 경로 빌드와 글꼴 라이선스, 개발 의존성 |
 | `tests/`, `scripts/`, `evidence/` | 실제 판정 어댑터, 자동화, 미리보기, 검증 증빙 |
 

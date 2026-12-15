@@ -55,16 +55,16 @@ export function home(s: StudentStore, list: Mission[]) {
  <div class="intro">
  <h1>${logo}<span class="sr">다섯 세계의 모험</span></h1>
  <div class="wood-title" aria-hidden="true"><i></i>다섯 세계의 모험<i></i></div>
+ <div class="home-crossing">${bridge + flag + friend}</div>
  <nav class="modes" aria-label="놀이 선택">
  ${resume}
  ${modes.map((mode) => btn(mode, icon(mode) + modeNames[mode] + icon('right'), mode === 'solo' ? 'honey primary' : 'cream')).join('')}
  ${btn('teacher', icon('teacher') + '교사 시연' + icon('right'), 'cream')}
  </nav>
  <div class="actions">${activityBtn}${btn('help', icon('bulb') + '놀이 방법', 'teal')}</div>
- <p class="ys-credit">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></p>
+ <p class="ys-credit"><span>© 2026 엽쌤. All rights reserved.</span><a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></p>
  </div>`,
     'home',
-    true,
   )
 }
 

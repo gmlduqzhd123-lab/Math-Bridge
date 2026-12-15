@@ -1,3 +1,4 @@
+import { rate, samples, type Cue } from './sounds.ts'
 import musicUrl from './otter-walk.mp3?url'
 
 type Preferences = { sound: boolean; musicVolume: number }
@@ -14,7 +15,9 @@ let solving = false
 let offset = 0
 let started = 0
 let enabled = false
-const tones = new Set<OscillatorNode>()
+const tones = new Set<AudioBufferSourceNode>()
+const buffers = new Map<Cue, AudioBuffer>()
+const mediaTaps = new Map<Cue, HTMLAudioElement>()
 
 function volume() {
   // The game mix leaves room for the tile and success sounds.
@@ -72,7 +75,8 @@ export function syncAudio(prefs: Preferences, gesture = false, away = document.h
   level = prefs.musicVolume
   try {
     if (!enabled) {
-      for (const osc of tones) osc.stop()
+      for (const node of tones) node.stop()
+      for (const sound of mediaTaps.values()) sound.pause()
       tones.clear()
       player?.pause()
       if (context) void context.suspend().catch(() => {})
@@ -124,31 +128,43 @@ export function syncAudio(prefs: Preferences, gesture = false, away = document.h
   }
 }
 
-export function tone(success = false) {
+export function effect(name: Cue) {
   const audio = context
-  if (!enabled || !audio || document.hidden) return
+  if (!enabled || document.hidden) return
   try {
-    if (success && duck) {
+    if (!audio) {
+      let sound = mediaTaps.get(name)
+      if (!sound) {
+        sound = new Audio('./sounds/' + name + '.wav')
+        sound.dataset.cue = name
+        mediaTaps.set(name, sound)
+      }
+      sound.currentTime = 0
+      void sound.play().catch(() => {})
+      return
+    }
+    if ((name === 'win' || name === 'gold') && duck) {
       const now = audio.currentTime
       duck.gain.cancelScheduledValues(now)
       duck.gain.setTargetAtTime(0.32, now, 0.025)
       duck.gain.setTargetAtTime(1, now + 0.55, 0.19)
     }
-    const notes = success ? [523, 659, 784, 1046] : [659]
-    notes.forEach((f, i) => {
-      const start = audio.currentTime + i * 0.107
-      const oscillator = audio.createOscillator()
-      const envelope = audio.createGain()
-      oscillator.frequency.value = f
-      oscillator.connect(envelope).connect(audio.destination)
-      envelope.gain.setValueAtTime(0.001, start)
-      envelope.gain.exponentialRampToValueAtTime(0.07, start + 0.012)
-      envelope.gain.exponentialRampToValueAtTime(0.001, start + (success ? 0.28 : 0.12))
-      oscillator.start(start)
-      oscillator.stop(start + 0.3)
-      tones.add(oscillator)
-      oscillator.onended = () => tones.delete(oscillator)
-    })
+    let buffer = buffers.get(name)
+    if (!buffer) {
+      const data = samples(name)
+      buffer = audio.createBuffer(1, data.length, rate)
+      buffer.getChannelData(0).set(data)
+      buffers.set(name, buffer)
+    }
+    const voice = audio.createBufferSource()
+    voice.buffer = buffer
+    voice.connect(audio.destination)
+    voice.onended = () => {
+      voice.disconnect()
+      tones.delete(voice)
+    }
+    tones.add(voice)
+    voice.start()
   } catch {
     /* The visual feedback is independent of sound. */
   }

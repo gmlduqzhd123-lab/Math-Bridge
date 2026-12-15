@@ -74,12 +74,17 @@ export async function tour(browser, url) {
         await click('check')
       } else await g.solve(answers.at(-1))
       if (id === '60') {
-        await page.waitForSelector('.meet.arrived .companion')
-        await page.waitForTimeout(900)
-        await snap('friends-crossing')
-        const buddy = await page.locator('.buddy').boundingBox()
-        const guest = await page.locator('.companion').boundingBox()
+        // Measure both friends in the same frame before a slow PNG capture can outlast the celebration.
+        const frame = await page.waitForFunction(() => {
+          const buddy = document.querySelector('.meet.arrived .buddy')
+          const guest = document.querySelector('.meet.arrived .companion')
+          if (!buddy || !guest || buddy.getAnimations().some((a) => a.playState === 'running')) return false
+          return [buddy, guest].map((el) => el.getBoundingClientRect().toJSON())
+        })
+        const [buddy, guest] = await frame.jsonValue()
+        await frame.dispose()
         assert(buddy.x >= guest.x + guest.width || buddy.y >= guest.y + guest.height, '동행과 새 친구가 겹침')
+        await snap('friends-crossing')
         await page.waitForSelector('.result')
       }
       const p = await record(id)

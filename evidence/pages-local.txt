@@ -5,8 +5,8 @@ http://127.0.0.1:4173/Math-Bridge/assets/cave-Dg-L_hAX.webp
 http://127.0.0.1:4173/Math-Bridge/assets/forest-BADbqo4A.png
 http://127.0.0.1:4173/Math-Bridge/assets/friends-DRdOKL37.webp
 http://127.0.0.1:4173/Math-Bridge/assets/grain-1RIVoFoZ.svg
-http://127.0.0.1:4173/Math-Bridge/assets/index-CBsWi_8u.css
-http://127.0.0.1:4173/Math-Bridge/assets/index-jkwfbbiB.js
+http://127.0.0.1:4173/Math-Bridge/assets/index-CCZ3wHAc.css
+http://127.0.0.1:4173/Math-Bridge/assets/index-D-ouEFpD.js
 http://127.0.0.1:4173/Math-Bridge/assets/jua-korean-400-normal-WRlc2lCz.woff2
 http://127.0.0.1:4173/Math-Bridge/assets/lake-D6kTWacF.webp
 http://127.0.0.1:4173/Math-Bridge/assets/missions-53yYVRlX.json
@@ -18,4 +18,4 @@ http://127.0.0.1:4173/Math-Bridge/assets/teaching-DU5ZoM33.json
 http://127.0.0.1:4173/Math-Bridge/ys-install.js
 http://127.0.0.1:4173/Math-Bridge/ys-qr.js
 PASS 1024×768 및 390×844 · 세계 지도 가로·세로, 04번 복원과 힌트 2단계, 앨범 5개 풍경, 60번 새로고침과 원화, 경로 오류 0
-PASS 배포 파일 32개와 로컬 HTTP 응답 바이트 일치, MP3·WebP 형식 확인
+PASS 배포 파일 42개와 로컬 HTTP 응답 바이트 일치, MP3·WAV·WebP 형식 확인

@@ -11,6 +11,7 @@ export async function serve(port = 0, prefix = '/Math-Bridge/') {
     '.webmanifest': 'application/manifest+json',
     '.jpg': 'image/jpeg',
     '.mp3': 'audio/mpeg',
+    '.wav': 'audio/wav',
     '.svg': 'image/svg+xml',
     '.png': 'image/png',
     '.webp': 'image/webp',

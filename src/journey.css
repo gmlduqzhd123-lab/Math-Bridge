@@ -241,13 +241,15 @@
   bottom: calc(100% - var(--mid) - 2.6cqh);
 }
 .companion.waiting-pal b {
-  color: #ff5d68;
-  -webkit-text-stroke: 0.06em #872b21;
+  color: #ac193c;
+  background: #fff4dc;
   position: absolute;
-  top: -0.62em;
-  right: 4%;
+  top: -0.5em;
+  right: -8%;
   font-size: clamp(16px, 2.3cqw, 40px);
-  text-shadow: 0 0 6px white;
+  box-shadow:
+    0 0 0 1.5px #77262a,
+    0 2px 4px #271c0aab;
 }
 .buddy {
   left: 1%;
@@ -268,13 +270,11 @@
   display: none;
 }
 .helping .buddy i {
-  display: block;
   position: absolute;
   right: 0;
   top: -0.8em;
   color: #ffe359;
-  -webkit-text-stroke: 1.5px #67330c;
-  font: bold clamp(19px, 3cqh, 38px) Nunito;
+  font: bold clamp(19px, 3cqh, 38px)/1 Nunito;
 }
 .helping .buddy,
 .arrived .buddy .animal {

@@ -36,46 +36,58 @@ PASS 입력 자료 검증만 실행 { total: 26040, wins: 183, flags: 9 }
 11 두 배수의 만남 유효 배치 96 대표 해 24 가운데 6/12
 12 마지막 다리 유효 배치 6 대표 해 3 가운데 3/6
 PASS 앱 판정 함수 대조 { total: 26040, wins: 183, flags: 9 }
-✔ 원본과 앱의 타일, 규칙, 발문 및 24개 힌트 일치 (76.6219ms)
-✔ T01/T03 고정·회수·교환·실행 취소와 타일 보존, 이력 50수 (7.9058ms)
-✔ T04–T07 미완성, 연속 제출 방지, 재도전, 실제 변화량 (0.6533ms)
-✔ T08 가운데만 고정한 둘째 힌트와 재도전 예외 (0.254ms)
-✔ T09/T14 모든 미션 완료·깃발·연습 시 원본과 통계 보존 (1.269ms)
-✔ T10/T12 부분 복원, 손상된 값 격리 및 명시적 초기화, 저장 실패 시 보존 (1.8752ms)
-✔ 학습 도움은 선택한 규칙만 풀이하고 비교 단계마다 한 줄만 공개한다 (8.9525ms)
-✔ 배지 6개는 첫 풀이와 다른 가운데 기록으로 다시 계산한다 (13.5069ms)
-✔ 기존 저장 파일은 도움 끔으로 열고 새 설정과 짝 차례는 복원한다 (0.8141ms)
-✔ 보통 첫 네 판의 빈칸 1, 2, 4, 5 및 기존 저장판 우선 (4.1717ms)
-✔ 모든 쉬움 시작판의 선택지로 해결 가능하고 도전에서는 원래 배치를 유지한다 (27.8097ms)
-✔ 360개 연습판의 규칙, 타일, 정답과 새로고침 복원 및 원본 통계 보존 (181.3506ms)
+✔ 원본과 앱의 타일, 규칙, 발문 및 24개 힌트 일치 (135.6965ms)
+✔ T01/T03 고정·회수·교환·실행 취소와 타일 보존, 이력 50수 (22.8954ms)
+✔ T04–T07 미완성, 연속 제출 방지, 재도전, 실제 변화량 (3.7264ms)
+✔ T08 가운데만 고정한 둘째 힌트와 재도전 예외 (0.6691ms)
+✔ T09/T14 모든 미션 완료·깃발·연습 시 원본과 통계 보존 (2.7443ms)
+✔ T10/T12 부분 복원, 손상된 값 격리 및 명시적 초기화, 저장 실패 시 보존 (2.3659ms)
+✔ 학습 도움은 선택한 규칙만 풀이하고 비교 단계마다 한 줄만 공개한다 (21.6634ms)
+✔ 배지 6개는 첫 풀이와 다른 가운데 기록으로 다시 계산한다 (29.7081ms)
+✔ 기존 저장 파일은 도움 끔으로 열고 새 설정과 짝 차례는 복원한다 (1.1503ms)
+✔ 보통 첫 네 판의 빈칸 1, 2, 4, 5 및 기존 저장판 우선 (7.0996ms)
+✔ 모든 쉬움 시작판의 선택지로 해결 가능하고 도전에서는 원래 배치를 유지한다 (82.8036ms)
+✔ 360개 연습판의 규칙, 타일, 정답과 새로고침 복원 및 원본 통계 보존 (299.7085ms)
+✔ 효과음 10종은 짧고 서로 다르며 양쪽 끝에서 무음으로 이어진다 (78.8072ms)
+✔ 조작 결과에 따라 효과음을 정하는 버튼은 기본 클릭음을 겹치지 않는다 (0.868ms)
 전체 배치 134400 정답 1607 깃발 44
-✔ 60개 미션의 모든 순열을 독립 판정과 대조하고 문제 유형별 조건을 확인한다 (222.0661ms)
-✔ 이전 12개 기록에서 60개로 확장하고 월드별 배지와 실제 직전 판을 보존한다 (15.5908ms)
-ℹ tests 14
+✔ 60개 미션의 모든 순열을 독립 판정과 대조하고 문제 유형별 조건을 확인한다 (312.73ms)
+✔ 이전 12개 기록에서 60개로 확장하고 월드별 배지와 실제 직전 판을 보존한다 (20.5604ms)
+ℹ tests 16
 ℹ suites 0
-ℹ pass 14
+ℹ pass 16
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 520.5037
+ℹ duration_ms 866.2339
 
 > sudari-forest@1.0.0 build
 > tsc --noEmit && vite build
 
 vite v7.3.8 building client environment for production...
 transforming...
-✓ 46 modules transformed.
+✓ 47 modules transformed.
 rendering chunks...
 computing gzip size...
 dist/assets/paw-Dv08FlKM.svg                            0.38 kB │ gzip:  0.23 kB
 dist/assets/grain-1RIVoFoZ.svg                          1.23 kB │ gzip:  0.73 kB
 dist/index.html                                         2.05 kB │ gzip:  0.87 kB
+dist/sounds/tap.wav                                     3.55 kB
 dist/assets/teaching-DU5ZoM33.json                      3.97 kB │ gzip:  1.43 kB
 dist/licenses/jua.txt                                   4.34 kB │ gzip:  1.95 kB
 dist/licenses/nunito.txt                                4.49 kB │ gzip:  2.00 kB
+dist/sounds/pick.wav                                    4.94 kB
+dist/sounds/set.wav                                     5.61 kB
+dist/sounds/back.wav                                    6.91 kB
 dist/assets/missions-53yYVRlX.json                      8.86 kB │ gzip:  1.35 kB
+dist/sounds/travel.wav                                  9.88 kB
+dist/sounds/again.wav                                  11.18 kB
+dist/sounds/pal.wav                                    11.18 kB
+dist/sounds/hint.wav                                   13.77 kB
 dist/assets/nunito-latin-900-normal-BVB1fGs6.woff2     16.68 kB
+dist/sounds/gold.wav                                   28.60 kB
+dist/sounds/win.wav                                    31.58 kB
 dist/assets/jua-korean-400-normal-WRlc2lCz.woff2      368.17 kB
 dist/assets/friends-DRdOKL37.webp                     484.50 kB
 dist/assets/cave-Dg-L_hAX.webp                        521.04 kB
@@ -87,14 +99,14 @@ dist/assets/atlas-C56E5OXL.webp                       814.82 kB
 dist/assets/otter-walk-DGGJ7hCk.mp3                 1,281.15 kB
 dist/assets/otter-OlWkHgzr.png                      1,692.15 kB
 dist/assets/forest-BADbqo4A.png                     2,754.29 kB
-dist/assets/index-CBsWi_8u.css                         82.22 kB │ gzip: 22.06 kB
-dist/assets/index-jkwfbbiB.js                         109.65 kB │ gzip: 40.93 kB
-✓ built in 502ms
+dist/assets/index-CCZ3wHAc.css                         82.75 kB │ gzip: 22.19 kB
+dist/assets/index-D-ouEFpD.js                         111.79 kB │ gzip: 41.97 kB
+✓ built in 645ms
 
 > sudari-forest@1.0.0 e2e
 > node tests/browser.mjs
 
-검증 주소 http://127.0.0.1:55916/sudari-1797346092411/
+검증 주소 http://127.0.0.1:61531/sudari-1797347476671/
 Chromium 159.0.8154.6
 PASS chromium WebAudio BGM 80.000s 기본 음소거·반복·풀이 음량·배경 정지·효과음 분리·음량 복원
 PASS chromium T08 T16 6개 화면, 터치·힌트·복합식·두 자리 수·두 줄 오답
@@ -116,3 +128,8 @@ PASS webkit T08 T16 6개 화면, 터치·힌트·복합식·두 자리 수·두 
 PASS webkit 확장 월드 터치, 새로고침, 남는 수, 교사 60개 미션 선택과 예시 전환
 PASS webkit 도입 4단계, 양방향 터치, 수달 반응 6종, 다리 조립, 한 줄 성공, 황금 다리 재도전·건너뛰기, 난이도와 연습 복원
 PASS 브라우저 오류·외부 자산 요청 및 화면·접근성 검사 위반 0건
+
+node tests/readability.mjs
+Screens 724 text runs 16508 low 0
+PASS Chromium / WebKit 터치 화면 6종, 360×800과 844×390에서 60개 미션의 글자와 실제 배경색 표본 검사
+PASS Chromium Web Audio 및 WebKit HTML 오디오에서 01~04번과 첫 황금 다리로 효과음 10종 재생 확인

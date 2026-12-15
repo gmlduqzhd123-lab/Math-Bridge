@@ -35,7 +35,8 @@ import { btn, modeNames } from './controls.ts'
 import { editing, fresh, hint, startAttempt, submit, totals, type Mode, type Progress } from './progress.ts'
 import type { Mission } from './rules.ts'
 import { crossing, handleImageFailure } from './scene.ts'
-import { tone, puzzleMix, syncAudio } from './audio.ts'
+import { clickCue } from './sounds.ts'
+import { effect, puzzleMix, syncAudio } from './audio.ts'
 import './audio.css'
 import { download, modes, StudentStore } from './storage.ts'
 import {
@@ -60,6 +61,7 @@ let detachTrail = () => {}
 let unlocked: ReturnType<typeof badges> = []
 const cancelDrag = enableDrag(main, (value, to) => {
   if (screen !== 'play' || !editing(p) || options.crossing || dialog.open) return
+  if (store.data.settings.sound) syncAudio(store.data.settings, true)
   if (move(mission, p, value, to)) afterMove(to === null ? 'tile-' + value : 'slot-' + to)
 })
 const dialog = document.querySelector('dialog')!
@@ -365,7 +367,7 @@ function afterMove(target: string) {
   options.placed = true
   if (!options.teacher) save()
   draw(target)
-  if (options.sound) tone()
+  effect(target === 'undo' || target.startsWith('tile-') ? 'back' : 'set')
 }
 function playAction(a: string) {
   if (options.crossing) {
@@ -380,6 +382,7 @@ function playAction(a: string) {
     const index = a === 'return' ? null : Number(a.split('-')[1])
     const value = tile ? index : index !== null ? p.board[index] : null
     if (!tile && index === 1 && mission.lockedCenter !== null) {
+      effect('again')
       message(`가운데 ${mission.lockedCenter}은 고정된 수예요.`)
       return
     }
@@ -396,12 +399,14 @@ function playAction(a: string) {
     if (value === null) {
       options.message = ''
       options.destination = options.destination === index ? null : index
+      effect(options.destination === null ? 'tap' : 'pick')
       draw(a)
       say(options.destination === null ? '선택을 취소했어요.' : '놓을 숫자를 골라요.')
       return
     }
     options.message = ''
     options.selected = selected === value ? null : value
+    effect(options.selected === null ? 'tap' : 'pick')
     draw(a)
     return
   }
@@ -426,6 +431,7 @@ function playAction(a: string) {
     const previous = badges(records, world)
     const outcome = submit(mission, p)
     if (outcome === 'incomplete') {
+      effect('again')
       message(`아직 ${p.board.filter((v) => v === null).length}칸이 비어 있어요.`)
       return
     }
@@ -433,6 +439,7 @@ function playAction(a: string) {
     options.selected = null
     if (outcome !== 'duplicate') persist()
     if (outcome !== 'success') {
+      effect('again')
       options.hideFeedback = false
       draw(a)
       say(main.querySelector('.feedback')?.textContent || '')
@@ -441,7 +448,7 @@ function playAction(a: string) {
     unlocked = options.teacher ? [] : badges(records, world).filter((b, i) => b.done && !previous[i].done)
     const zone = unlocked.find((b) => b.index >= 1 && b.index <= 3)
     bonus = zone ? bonusFor(world * 3 + zone.index - 1) : undefined
-    if (options.sound) tone(true)
+    effect('win')
     if (store.data.settings.reduced) {
       finish()
       return
@@ -679,7 +686,7 @@ function handle(a: string) {
     const pet = main.querySelector<HTMLElement>('[data-act=pet]')
     if (pet) {
       say(greet(pet, store.data.settings.reduced))
-      if (options.sound) tone()
+      effect('pal')
     }
     return
   }
@@ -692,10 +699,11 @@ function handle(a: string) {
       const i = Number(a.slice(6))
       if (i === bonus.answer) {
         bonus.done = true
-        if (options.sound) tone(true)
+        effect('gold')
         draw('next')
         say('황금 다리도 건넜어요. ' + bonus.proof)
       } else {
+        effect('again')
         bonus.wrong = i
         draw(a)
         say('한 번 더 골라 봐!')
@@ -844,7 +852,7 @@ function handle(a: string) {
     else {
       d.sound = !d.sound
       syncAudio(d, true)
-      if (d.sound) tone()
+      if (d.sound) effect('tap')
       save()
       updateSpeakers()
       return
@@ -894,10 +902,20 @@ dialog.addEventListener('input', (e) => {
   save()
 })
 document.addEventListener('click', (e) => {
+  const target = (e.target as Element).closest('button, summary')
   const a = actionOf(e.target as Element)
+  if (
+    target &&
+    store?.data.settings.sound &&
+    a !== 'audio' &&
+    a !== 'sound' &&
+    !target.matches(':disabled')
+  ) {
+    syncAudio(store.data.settings, true)
+    const cue = clickCue(a ?? 'tap')
+    if (cue) effect(cue)
+  }
   if (a) {
-    if (store && store.data.settings.sound && a !== 'audio' && a !== 'sound')
-      syncAudio(store.data.settings, true)
     trigger = a
     handle(a)
     trigger = ''
@@ -962,5 +980,7 @@ async function load() {
 void load()
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}) })
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})
+  })
 }

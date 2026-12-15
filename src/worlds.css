@@ -28,11 +28,20 @@
 }
 .atlas h1 {
   font-size: clamp(30px, 5.4vmin, 68px);
-  color: #fff9df;
-  text-shadow: 0 4px #032c37;
-  -webkit-text-stroke: 0.17em #003943;
-  paint-order: stroke fill;
-  filter: drop-shadow(0 0.08em 1px #002e3d88);
+}
+.atlas .nav h1,
+.map-world .nav h1 {
+  padding: 0.14em 0.48em;
+  background: linear-gradient(#075b5c, #00353c);
+  border: 2px solid #ffe19a;
+  border-radius: 0.85em;
+  box-shadow:
+    0 3px #052f32,
+    0 4px 8px #04231f66;
+  color: #fffbe6;
+  text-shadow: 0 2px #002a32;
+  line-height: 1.22;
+  text-align: center;
 }
 .isle {
   --ink: #065337;

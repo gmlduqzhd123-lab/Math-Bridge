@@ -13,6 +13,9 @@
   box-sizing: border-box;
 }
 :root {
+  color-scheme: only light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   font-family: Nunito, Jua, 'Malgun Gothic', sans-serif;
   color: #06393c;
   background: #006264;
@@ -526,7 +529,7 @@ div.bridge b:after {
   -webkit-text-stroke: 0;
 }
 .cell.vacant {
-  background: radial-gradient(#008886, #005357);
+  background: radial-gradient(#007373, #00434a);
   color: white;
   box-shadow:
     inset 0 0.04em 0.09em #00282e,
@@ -545,7 +548,7 @@ div.bridge b:after {
   text-shadow: 0 3px 5px #003c40;
 }
 .vacant small {
-  color: #ffdf6a;
+  color: #fff3ab;
   text-shadow: none;
   bottom: 10%;
 }
