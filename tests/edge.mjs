@@ -4,12 +4,15 @@ export async function devices(browser, url, engine = 'chromium') {
   const g = await setup(browser, url, true, true)
   const { page, size, load, snap, layout, click, place, record, content, solve } = g
   await load()
+  assert.deepEqual(await page.locator('.modes button').allTextContents(), ['혼자 하기', '짝과 도전', '교사 시연'])
+  assert.equal(await page.locator('.modes .primary').getAttribute('data-act'), 'solo')
   for (const [w, h] of sizes.slice(3)) {
     await size(w, h)
     await layout('홈 ' + w)
     await snap(engine + '-home-' + w)
   }
   await click('pair')
+  assert.match(await page.locator('.voyage').innerText(), /짝과 도전/)
   await click('world-1')
   await size(360, 800)
   await layout('지도 360')
@@ -125,7 +128,9 @@ export async function keyboard(browser, url) {
   }
   await press('sound')
   await press('solo')
+  assert.match(await page.locator('.voyage').innerText(), /혼자 하기/)
   await press('world-1')
+  assert.match(await page.locator('.map-summary').innerText(), /혼자 하기/)
   await press('open-01')
   await press('hint')
   await page.keyboard.press('Escape')

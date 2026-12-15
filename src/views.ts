@@ -14,12 +14,12 @@ import { changes } from './learning.ts'
 import { backdrop, animal, bridge, flag, friend, icon, logo } from './art.ts'
 import { axisLabel, change, equation } from './content.ts'
 import { colors, soundBtn } from './play.ts'
-import { btn } from './controls.ts'
+import { btn, modeNames } from './controls.ts'
 import { totals, type Mode, type Progress } from './progress.ts'
 import { axes, line, solveCenter, type Board, type Mission, type Solution } from './rules.ts'
-import { modes, type StudentStore, warning } from './storage.ts'
+import { type StudentStore, warning } from './storage.ts'
 import { positions } from './board.ts'
-export const modeNames = { pair: '짝과 도전', solo: '혼자 연습' }
+const modes = Object.keys(modeNames) as Mode[]
 export const title = (m: Mission) => m.id + ' ' + m.title
 const world = (inside: string, cls: string, scene = false, index = 0) =>
   `<section class="world ${cls}">${backdrop(index)}${scene ? bridge + flag + friend : ''}${inside}</section>`
@@ -55,8 +55,7 @@ export function home(s: StudentStore, list: Mission[]) {
  <div class="wood-title" aria-hidden="true"><i></i>다섯 세계의 모험<i></i></div>
  <nav class="modes" aria-label="놀이 선택">
  ${resume}
- ${btn('pair', icon('pair') + '짝과 도전' + icon('right'), 'honey primary')}
- ${btn('solo', icon('solo') + '혼자 연습' + icon('right'), 'cream')}
+ ${modes.map((mode) => btn(mode, icon(mode) + modeNames[mode] + icon('right'), mode === 'solo' ? 'honey primary' : 'cream')).join('')}
  ${btn('teacher', icon('teacher') + '교사 시연' + icon('right'), 'cream')}
  </nav>
  <div class="actions">${activityBtn}${btn('help', icon('bulb') + '놀이 방법', 'teal')}</div>

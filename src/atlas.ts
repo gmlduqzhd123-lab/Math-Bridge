@@ -2,7 +2,7 @@ import panorama from './paint/atlas.webp'
 import portrait from './paint/portrait.webp'
 import otter from '../sudari-spec/art/otter.png'
 import { icon, animal, landscapes } from './art.ts'
-import { btn } from './controls.ts'
+import { btn, modeNames } from './controls.ts'
 import { totals, type Progress, type Mode } from './progress.ts'
 import { worlds, worldOf, size, recordsIn, flagCount } from './catalog.ts'
 import type { StudentStore } from './storage.ts'
@@ -33,7 +33,7 @@ export function atlas(store: StudentStore, mode: Mode) {
  <div class="lights" aria-hidden="true">${lights.join('')}</div>
  <header class="nav">${btn('home', icon('left') + '처음으로', 'teal')}<h1>세계 지도</h1>${btn('journal', icon('book') + '모험 수첩', 'honey')}</header>
  <nav aria-label="여행할 월드">${islands}</nav>
- <footer><div class="voyage">${icon(mode)} ${mode === 'pair' ? '짝과 도전' : '혼자 연습'}<i></i>${icon('bridge')} ${all.bridges}/${size * worlds.length} <i></i>${icon('flag')} ${all.flags}/${flagCount}</div>${last ? btn('resume-' + mode + '-' + last, '이어하기 · ' + last + icon('right'), 'honey') : ''}</footer></section>`
+ <footer><div class="voyage">${icon(mode)} ${modeNames[mode]}<i></i>${icon('bridge')} ${all.bridges}/${size * worlds.length} <i></i>${icon('flag')} ${all.flags}/${flagCount}</div>${last ? btn('resume-' + mode + '-' + last, '이어하기 · ' + last + icon('right'), 'honey') : ''}</footer></section>`
 }
 export function album(records: Record<string, Progress>, selected: number) {
   const tabs = worlds

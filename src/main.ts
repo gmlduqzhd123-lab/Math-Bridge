@@ -18,7 +18,7 @@ import { worlds, worldOf, recordsIn, campaign, size } from './catalog.ts'
 import { atlas, album } from './atlas.ts'
 import { hint2, type Notes } from './content.ts'
 import { play, type PlayOptions } from './play.ts'
-import { btn } from './controls.ts'
+import { btn, modeNames } from './controls.ts'
 import { editing, fresh, hint, startAttempt, submit, totals, type Mode, type Progress } from './progress.ts'
 import type { Mission } from './rules.ts'
 import { crossing, handleImageFailure, tone } from './scene.ts'
@@ -31,7 +31,6 @@ import {
   mini,
   proof,
   mapView,
-  modeNames,
   problemBtn,
   problemInfo,
   result,
@@ -651,7 +650,7 @@ function handle(a: string) {
   if (a === 'new') {
     modal(
       '새 모둠',
-      `<p>이 기기에 저장된 짝 활동과 혼자 연습 기록을 모두 지울까요?</p><div class="actions">${saveBtn}${btn('close', '취소')}${btn('erase', '지우고 시작', 'teal')}</div>`,
+      `<p>이 기기에 저장된 ‘${modeNames.solo}’와 ‘${modeNames.pair}’ 기록을 모두 지울까요?</p><div class="actions">${saveBtn}${btn('close', '취소')}${btn('erase', '지우고 시작', 'teal')}</div>`,
     )
     return
   }
