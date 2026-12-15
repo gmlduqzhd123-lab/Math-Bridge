@@ -74,6 +74,7 @@ try {
     const name = (file.parentPath + '/' + file.name).replaceAll('\\', '/').replace(/^dist\//, '')
     const response = await fetch(url + (name === 'index.html' ? '' : name))
     assert.equal(response.status, 200, name)
+    if (name.endsWith('.mp3')) assert.equal(response.headers.get('content-type'), 'audio/mpeg')
     if (name.endsWith('.webp')) assert.equal(response.headers.get('content-type'), 'image/webp')
     assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync('dist/' + name), name)
   }
@@ -81,7 +82,7 @@ try {
     [
       ...[...visited].sort(),
       'PASS 1024×768 및 390×844 · 세계 지도 가로·세로, 04번 복원과 힌트 2단계, 앨범 5개 풍경, 60번 새로고침과 원화, 경로 오류 0',
-      'PASS 배포 파일 ' + files.length + '개와 로컬 HTTP 응답 바이트 일치, WebP 형식 확인',
+      'PASS 배포 파일 ' + files.length + '개와 로컬 HTTP 응답 바이트 일치, MP3·WebP 형식 확인',
     ].join('\n') + '\n'
   writeFileSync('evidence/pages-local.txt', report)
   console.log(report)

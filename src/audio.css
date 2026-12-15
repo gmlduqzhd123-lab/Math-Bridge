@@ -1,0 +1,164 @@
+.audio-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  padding: 0.48em 0.68em 0.1em;
+  gap: 0 0.9em;
+  margin-bottom: 0.72em;
+  border: 2px solid #428272;
+  border-radius: 21px;
+  color: #064c43;
+  background: linear-gradient(115deg, #d6f8d9, #eaf9cc);
+}
+.audio-panel button {
+  grid-row: 1/3;
+  font-size: max(0.87em, 16px);
+  margin: 0 0 0.65em;
+  padding: 0.4em 0.66em;
+}
+.audio-panel label {
+  font-size: max(0.87em, 16px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.24em;
+}
+.audio-panel strong {
+  font-size: 0.92em;
+  color: #834311;
+  font-variant-numeric: tabular-nums;
+}
+.audio-panel input {
+  margin: -0.38em 0 0;
+  width: 100%;
+  height: 48px;
+  cursor: pointer;
+  accent-color: #006454;
+  min-width: 0;
+}
+.audio-panel input:focus-visible {
+  outline: 3px solid #0c5446;
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+.nav-end {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+}
+.nav .nav-end .orb,
+.result-sound .orb {
+  --orb: clamp(48px, 6.5vmin, 58px);
+  padding: 0;
+  flex: none;
+  font-size: calc(var(--orb) * 0.51);
+}
+.nav .nav-end button.orb .icon {
+  display: block;
+}
+.result .kicker {
+  padding: 0 2.7em;
+}
+.result-sound {
+  position: absolute;
+  right: 0.82em;
+  top: 0.56em;
+}
+@media (max-width: 610px) {
+  .nav-end {
+    gap: 5px;
+  }
+  .nav .nav-start {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+  }
+  .nav .nav-start span {
+    display: none;
+  }
+  .nav button.nav-start .icon {
+    display: block;
+    width: 1.4em;
+    height: 1.4em;
+  }
+  .nav h1 {
+    min-width: 0;
+  }
+  .map-world .nav h1 {
+    font-size: clamp(18px, 6vw, 26px);
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .nav {
+    gap: 4px;
+  }
+  .result-sound {
+    top: 0.52em;
+    right: 0.5em;
+  }
+  .result .kicker {
+    min-height: 2em;
+    display: grid;
+    place-content: center;
+  }
+}
+@media (max-width: 420px) {
+  .audio-panel {
+    gap: 0 0.56em;
+    padding: 0.5em 0.5em 0.06em;
+  }
+  .audio-panel button {
+    padding: 0.35em 0.48em;
+  }
+  .audio-panel label {
+    font-size: 16px;
+  }
+  .audio-panel label strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .audio-panel button .icon {
+    display: none;
+  }
+  .audio-panel {
+    gap: 0 0.32em;
+    padding: 0.4em 0.38em 0.04em;
+  }
+  .audio-panel button {
+    font-size: 16px;
+  }
+  .nav-end button:not(.orb) {
+    white-space: nowrap;
+  }
+  .sheet.activity .nav h1 {
+    font-size: 19px;
+  }
+}
+@media (max-width: 365px) {
+  dialog:has(.audio-panel) {
+    max-height: 95dvh;
+    width: 96vw;
+    padding: 0.62em 0.52em;
+  }
+  dialog:has(.audio-panel) .assist-config p {
+    font-size: 15px;
+    line-height: 1.23;
+    margin: 0.36em 0 0.15em;
+  }
+  dialog:has(.audio-panel) .assist-config .actions {
+    margin: 0.12em auto;
+  }
+  dialog:has(.audio-panel) .assist-config .actions button {
+    padding: 0.2em;
+  }
+  dialog:has(.audio-panel) .assist-config button {
+    margin-top: 0.17em;
+  }
+  dialog:has(.audio-panel) .actions {
+    margin: 0.44em auto 0.28em;
+  }
+  .audio-panel {
+    margin-bottom: 0.35em;
+  }
+}

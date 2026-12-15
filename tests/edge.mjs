@@ -244,8 +244,16 @@ export async function recovery(browser, url) {
   console.log('PASS T12 손상 격리·복구, 읽기/쓰기 차단, 메모리 내보내기, 삭제 실패')
 }
 export async function fallback(browser, url) {
-  const x = await setup(browser, url, true, false, (p) =>
-    p.route('**/missions-*.json', (r) => r.fulfill({ json: { version: 1, missions: [] } }), { times: 1 }),
+  // Only the failure injection cases need direct control of image and JSON requests.
+  // Other tests, including music playback, run with the production service worker.
+  const x = await setup(
+    browser,
+    url,
+    true,
+    false,
+    (p) =>
+      p.route('**/missions-*.json', (r) => r.fulfill({ json: { version: 1, missions: [] } }), { times: 1 }),
+    'block',
   )
   await x.page.waitForSelector('[data-act="reload"]')
   assert.match(await x.content(), /열지 못했어요/)
@@ -253,8 +261,13 @@ export async function fallback(browser, url) {
   await x.load()
   await x.close()
   for (const file of ['otter', 'forest']) {
-    const g = await setup(browser, url, true, false, (p) =>
-      p.route('**/' + file + '-*.png', (r) => r.abort()),
+    const g = await setup(
+      browser,
+      url,
+      true,
+      false,
+      (p) => p.route('**/' + file + '-*.png', (r) => r.abort()),
+      'block',
     )
     await g.load()
     await g.click('pair')

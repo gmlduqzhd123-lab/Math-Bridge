@@ -34,7 +34,9 @@ import { play, type PlayOptions } from './play.ts'
 import { btn, modeNames } from './controls.ts'
 import { editing, fresh, hint, startAttempt, submit, totals, type Mode, type Progress } from './progress.ts'
 import type { Mission } from './rules.ts'
-import { crossing, handleImageFailure, tone } from './scene.ts'
+import { crossing, handleImageFailure } from './scene.ts'
+import { tone, puzzleMix, syncAudio } from './audio.ts'
+import './audio.css'
 import { download, modes, StudentStore } from './storage.ts'
 import {
   activity,
@@ -192,13 +194,14 @@ function draw(target?: string, goTop = false) {
       : null
   options.alternate = store.data.settings.alternate
   document.body.classList.toggle('reduced', store.data.settings.reduced)
+  puzzleMix(screen === 'play' && (editing(p) || options.crossing))
   let view = ''
   if (screen === 'home') view = home(store, list)
   else if (screen === 'worlds') view = atlas(store, mode)
   else if (screen === 'map') view = mapView(store, list, mode, world)
   else if (screen === 'activity') view = activity(store, list)
   else if (editing(p) || options.crossing) view = play(mission, p, options)
-  else view = result(mission, p, mode, stage, options.teacher, localTotals, unlocked, bonus)
+  else view = result(mission, p, mode, stage, options.teacher, localTotals, unlocked, options.sound, bonus)
   main.style.setProperty('--ambient', String(-performance.now() / 1000) + 's')
   main.innerHTML = view + problemBtn(store)
   if (options.placed && target?.startsWith('slot-'))
@@ -542,14 +545,37 @@ function playAction(a: string) {
       `<p>${notes[mission.id].teacherNote}</p>${!mission.allowNewCenter ? '<p>가능한 가운데 수가 하나뿐이라 다른 배치를 만들어도 깃발은 주어지지 않아요.</p>' : ''}<p>발문 · ${mission.question}</p>`,
     )
 }
+function audioLabel(on: boolean) {
+  return icon(on ? 'sound' : 'mute') + (on ? '소리 켜짐' : '소리 꺼짐')
+}
+function updateSpeakers() {
+  const on = store.data.settings.sound
+  options.sound = on
+  const button = main.querySelector('[data-act="sound"]')
+  if (button) {
+    button.innerHTML = icon(on ? 'sound' : 'mute')
+    button.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기')
+    button.setAttribute('title', on ? '소리 끄기' : '소리 켜기')
+    button.setAttribute('aria-pressed', String(on))
+  }
+  const master = dialog.querySelector('[data-act="audio"]')
+  if (master) {
+    master.innerHTML = audioLabel(on)
+    master.setAttribute('aria-pressed', String(on))
+  }
+}
 function settings() {
   const d = store.data.settings
   modal(
     '놀이 설정',
-    `${options.teacher ? '' : `<fieldset class="assist-config difficulty"><legend>난이도</legend><div class="actions">${difficulties.map((name, i) => btn('difficulty-' + i, name, d.difficulty === i ? 'teal' : 'cream', '', `aria-pressed="${d.difficulty === i}"`)).join('')}</div><p>${difficultyHelp[d.difficulty]}</p></fieldset>`}<fieldset class="assist-config"><legend>학습 도움</legend><div class="actions">${aids.map((label, i) => btn('aid-' + i, label, i === d.aid ? 'teal' : 'cream', '', `aria-pressed="${i === d.aid}"`)).join('')}</div>
+    `<div class="audio-panel">
+  ${btn('audio', audioLabel(d.sound), 'cream', '', `aria-pressed="${d.sound}"`)}
+  <label for="music-volume">배경 음악 <strong id="music-value">${d.musicVolume ? d.musicVolume + '%' : '끔'}</strong></label>
+  <input id="music-volume" aria-label="배경 음악 크기" type="range" min="0" max="100" step="5" value="${d.musicVolume}">
+  </div>${options.teacher ? '' : `<fieldset class="assist-config difficulty"><legend>난이도</legend><div class="actions">${difficulties.map((name, i) => btn('difficulty-' + i, name, d.difficulty === i ? 'teal' : 'cream', '', `aria-pressed="${d.difficulty === i}"`)).join('')}</div><p>${difficultyHelp[d.difficulty]}</p></fieldset>`}<fieldset class="assist-config"><legend>학습 도움</legend><div class="actions">${aids.map((label, i) => btn('aid-' + i, label, i === d.aid ? 'teal' : 'cream', '', `aria-pressed="${i === d.aid}"`)).join('')}</div>
     <p>${['확인을 누를 때 두 규칙을 검사해요.', '놓은 숫자로 두 식을 만들어요.', '현재 합과 차이, 계산값도 표시해요.'][d.aid]}</p>
     ${btn('alternate', '번갈아 놓기 ' + (d.alternate ? '켬' : '끔'), d.alternate ? 'teal' : 'cream', '', `aria-pressed="${d.alternate}"`)}
-    <p>짝과 도전에서 한 수마다 다음 친구를 알려요.</p></fieldset><div class="actions">${btn('audio', icon(d.sound ? 'sound' : 'mute') + (d.sound ? '소리 켜짐' : '소리 꺼짐'), 'cream', '', `aria-pressed="${d.sound}"`)}
+    <p>짝과 도전에서 한 수마다 다음 친구를 알려요.</p></fieldset><div class="actions">
  ${btn('motion', '동작 줄이기 ' + (d.reduced ? '켬' : '끔'), 'cream', '', `aria-pressed="${d.reduced}"`)}
  ${btn('fullscreen', document.fullscreenElement ? '전체 화면 종료' : '전체 화면', 'teal')}
  ${btn('help', '놀이 방법', 'teal')}
@@ -817,19 +843,16 @@ function handle(a: string) {
     if (a === 'motion') d.reduced = !d.reduced
     else {
       d.sound = !d.sound
+      syncAudio(d, true)
       if (d.sound) tone()
+      save()
+      updateSpeakers()
+      return
     }
     save()
-    if (options.crossing) {
-      const button = main.querySelector('[data-act="sound"]')!
-      button.innerHTML = icon(d.sound ? 'sound' : 'mute')
-      button.setAttribute('aria-label', d.sound ? '소리 끄기' : '소리 켜기')
-      button.setAttribute('aria-pressed', String(d.sound))
-    } else draw(a)
-    if (a !== 'sound') {
-      settings()
-      focus(a, dialog)
-    }
+    draw(a)
+    settings()
+    focus(a, dialog)
     return
   }
   if (a === 'fullscreen') {
@@ -859,9 +882,22 @@ function handle(a: string) {
   }
   if (screen === 'play') playAction(a)
 }
+dialog.addEventListener('input', (e) => {
+  const slider = e.target
+  if (!(slider instanceof HTMLInputElement) || slider.id !== 'music-volume') return
+  const d = store.data.settings
+  d.musicVolume = slider.valueAsNumber
+  if (d.musicVolume > 0) d.sound = true
+  dialog.querySelector('#music-value')!.textContent = d.musicVolume ? d.musicVolume + '%' : '끔'
+  syncAudio(d, true)
+  updateSpeakers()
+  save()
+})
 document.addEventListener('click', (e) => {
   const a = actionOf(e.target as Element)
   if (a) {
+    if (store && store.data.settings.sound && a !== 'audio' && a !== 'sound')
+      syncAudio(store.data.settings, true)
     trigger = a
     handle(a)
     trigger = ''
@@ -909,9 +945,16 @@ async function load() {
   }
   store = new StudentStore(list, matchMedia('(prefers-reduced-motion: reduce)').matches)
   window.addEventListener('popstate', route)
-  window.addEventListener('pagehide', () => cancelScene())
+  document.addEventListener('visibilitychange', () => syncAudio(store.data.settings))
+  window.addEventListener('pagehide', () => {
+    cancelScene()
+    syncAudio(store.data.settings, false, true)
+  })
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted) route()
+    if (e.persisted) {
+      route()
+      syncAudio(store.data.settings)
+    }
   })
   route()
   if (store.problem) problem()

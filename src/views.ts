@@ -25,7 +25,7 @@ const modes = Object.keys(modeNames) as Mode[]
 export const title = (m: Mission) => m.id + ' ' + m.title
 const world = (inside: string, cls: string, scene = false, index = 0) =>
   `<section class="world ${cls}">${backdrop(index)}${scene ? bridge + flag + friend : ''}${inside}</section>`
-const homeBtn = btn('home', icon('left') + '처음으로', 'teal')
+const homeBtn = btn('home', icon('left') + '<span>처음으로</span>', 'teal nav-start', '처음으로')
 const activityBtn = btn('activity', icon('book') + '이번 활동', 'teal')
 const mapBtn = btn('map', icon('map') + '지도', 'teal')
 export const saveBtn = btn('export', icon('down') + '기록 내려받기', 'cream')
@@ -82,7 +82,7 @@ export function mapView(s: StudentStore, list: Mission[], mode: Mode, index: num
   const met = totals(records).bridges === size
   list = list.slice(size * index, size * index + size)
   return world(
-    `<header class="nav">${homeBtn}<h1>${name}</h1>${activityBtn}</header>
+    `<header class="nav">${homeBtn}<h1>${name}</h1><div class="nav-end">${soundBtn(s.data.settings.sound)}${activityBtn}</div></header>
  <div class="map-summary">${btn('worlds', icon('map') + '세계 지도', 'teal')}<span>${icon(mode)} ${modeNames[mode]}</span>${stats(records, index)}${btn('journal', icon('book') + '모험 수첩', 'honey')}</div>
  <p class="map-tip">${animal(index)}${met ? worlds[index].animal + '와 모험 성공! 수첩에서 친구를 골라요.' : stories[index][0]}</p>
  <div class="trail"><svg class="pathway" aria-hidden="true" fill="none"></svg>${zones
@@ -153,6 +153,7 @@ export function result(
   teacher: boolean,
   counts: ReturnType<typeof totals>,
   unlocked: ReturnType<typeof badges>,
+  sound: boolean,
   bonus?: Bonus,
 ) {
   const compare = p.phase === 'compare'
@@ -183,7 +184,7 @@ export function result(
       btn('next', next + icon('right'), compare || !m.allowNewCenter || p.second ? 'honey' : 'teal')
   return world(
     `<article class="sheet result ${compare ? 'compare stage' + stage : ''}">
- <p class="kicker">${practice && p.variant !== undefined ? '새 숫자 연습 · ' : ''}${title(m)}${!teacher && counts.bridges === size ? ' · ' + worlds[index].name + ' 완주!' : ''}</p>
+ <div class="result-sound">${soundBtn(sound)}</div><p class="kicker">${practice && p.variant !== undefined ? '새 숫자 연습 · ' : ''}${title(m)}${!teacher && counts.bridges === size ? ' · ' + worlds[index].name + ' 완주!' : ''}</p>
  <h1>${icon(compare ? 'flag' : 'paw')} ${label}</h1>
  ${!teacher && mode === 'pair' && !practice ? highFive : ''}
  ${!teacher && !practice && !compare && p.checks >= 3 ? '<p class="persevere">포기하지 않고 해냈구나!</p>' : ''}
@@ -211,7 +212,7 @@ export function activity(s: StudentStore, list: Mission[]) {
   const empty = modes.every((mode) => totals(s.data.recordsByMode[mode]).bridges === 0)
   return world(
     `<article class="sheet activity">
- <header class="nav">${homeBtn}<h1>이번 활동</h1>${mapBtn}</header>
+ <header class="nav">${homeBtn}<h1>이번 활동</h1><div class="nav-end">${soundBtn(s.data.settings.sound)}${mapBtn}</div></header>
  <div class="actions">${saveBtn}${btn('new', '새 모둠', 'teal')}</div>
  ${empty ? `<div class="empty">${icon('paw')}<p>아직 건넌 다리가 없어요</p>${btn('map', '지도 열기', 'honey')}</div>` : ''}
  ${modes

@@ -1,3 +1,4 @@
+import { music } from './music.mjs'
 import { journey } from './journey.mjs'
 import { tour, extension, headers } from './worlds.mjs'
 import { interaction, teaching } from './upgrade.mjs'
@@ -12,6 +13,7 @@ const browser = await chromium.launch()
 console.log('Chromium', browser.version())
 try {
   for (const task of [
+    music,
     devices,
     keyboard,
     recovery,
@@ -37,6 +39,7 @@ try {
     const wb = await webkit.launch()
     console.log('WebKit', wb.version())
     try {
+      await music(wb, url, 'webkit')
       await devices(wb, url, 'webkit')
       await extension(wb, url, 'webkit')
       await journey(wb, url, 'webkit')

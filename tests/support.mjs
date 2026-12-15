@@ -16,10 +16,11 @@ export const sizes = [
 ]
 export const errors = []
 mkdirSync('evidence/screens', { recursive: true })
-export async function setup(browser, url, reduced = true, touch = false, init) {
+export async function setup(browser, url, reduced = true, touch = false, init, serviceWorkers = 'allow') {
   const context = await browser.newContext({
     viewport: { width: 1536, height: 1024 },
     hasTouch: touch,
+    serviceWorkers,
     reducedMotion: reduced ? 'reduce' : 'no-preference',
   })
   const page = await context.newPage()

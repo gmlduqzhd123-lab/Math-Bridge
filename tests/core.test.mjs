@@ -268,11 +268,13 @@ test('기존 저장 파일은 도움 끔으로 열고 새 설정과 짝 차례�
   const storage = mem()
   const old = new StudentStore(list, false, storage)
   old.open(m, 'pair')
+  delete old.data.settings.musicVolume
   delete old.data.settings.aid
   delete old.data.settings.alternate
   assert(old.save())
   const upgraded = new StudentStore(list, false, storage)
   assert.equal(upgraded.problem, false)
+  assert.equal(upgraded.data.settings.musicVolume, 45)
   assert.equal(upgraded.data.settings.aid, 0)
   assert.equal(upgraded.data.settings.alternate, false)
   upgraded.data.settings.aid = 2

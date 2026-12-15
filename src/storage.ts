@@ -9,7 +9,14 @@ interface Save {
   contentVersion: 1
   activeMode: Mode
   companions: PerMode<number | null>
-  settings: { difficulty: Difficulty; sound: boolean; reduced: boolean; aid: number; alternate: boolean }
+  settings: {
+    difficulty: Difficulty
+    sound: boolean
+    musicVolume: number
+    reduced: boolean
+    aid: number
+    alternate: boolean
+  }
   lastMissionByMode: PerMode<string | null>
   recordsByMode: PerMode<Record<string, Progress>>
 }
@@ -18,7 +25,7 @@ const blank = (reduced = false): Save => ({
   contentVersion: 1,
   activeMode: 'pair',
   companions: { pair: null, solo: null },
-  settings: { difficulty: 1, sound: false, reduced, aid: 0, alternate: false },
+  settings: { difficulty: 1, sound: false, musicVolume: 45, reduced, aid: 0, alternate: false },
   lastMissionByMode: { pair: null, solo: null },
   recordsByMode: { pair: {}, solo: {} },
 })
@@ -117,6 +124,12 @@ export class StudentStore {
       this.data.settings = {
         difficulty: [0, 1, 2].includes(d.settings.difficulty) ? d.settings.difficulty : 1,
         sound: d.settings.sound,
+        musicVolume:
+          Number.isInteger(d.settings.musicVolume) &&
+          d.settings.musicVolume >= 0 &&
+          d.settings.musicVolume <= 100
+            ? d.settings.musicVolume
+            : 45,
         reduced: d.settings.reduced,
         aid: [0, 1, 2].includes(d.settings.aid) ? d.settings.aid : 0,
         alternate: d.settings.alternate === true,

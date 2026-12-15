@@ -3,3 +3,4 @@ sudari-spec/** -text
 *.png binary
 *.webp binary
 *.jpg binary
+*.mp3 binary

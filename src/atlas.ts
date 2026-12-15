@@ -1,3 +1,4 @@
+import { soundBtn } from './play.ts'
 import { invite } from './party.ts'
 import panorama from './paint/atlas.webp'
 import portrait from './paint/portrait.webp'
@@ -32,7 +33,7 @@ export function atlas(store: StudentStore, mode: Mode) {
   return `<section class="atlas">
  <picture><source media="(max-aspect-ratio: 9/10)" srcset="${portrait}"><img src="${panorama}" alt="" fetchpriority="high"></picture>
  <div class="lights" aria-hidden="true">${lights.join('')}</div>
- <header class="nav">${btn('home', icon('left') + '처음으로', 'teal')}<h1>세계 지도</h1>${btn('journal', icon('book') + '모험 수첩', 'honey')}</header>
+ <header class="nav">${btn('home', icon('left') + '<span>처음으로</span>', 'teal nav-start', '처음으로')}<h1>세계 지도</h1><div class="nav-end">${soundBtn(store.data.settings.sound)}${btn('journal', icon('book') + '모험 수첩', 'honey')}</div></header>
  <nav aria-label="여행할 월드">${islands}</nav>
  <footer><div class="voyage">${icon(mode)} ${modeNames[mode]}<i></i>${icon('bridge')} ${all.bridges}/${size * worlds.length} <i></i>${icon('flag')} ${all.flags}/${flagCount}</div>${last ? btn('resume-' + mode + '-' + last, '이어하기 · ' + last + icon('right'), 'honey') : ''}</footer></section>`
 }
