@@ -1,0 +1,507 @@
+import './style.css'
+import './screens.css'
+import missionsUrl from '../sudari-spec/data/missions.json?url'
+import notesUrl from '../sudari-spec/data/teaching.json?url'
+import { icon } from './art.ts'
+import { move, undoMove } from './board.ts'
+import { hint2, validate, type Notes } from './content.ts'
+import { btn, play, type PlayOptions } from './play.ts'
+import { editing, fresh, hint, startAttempt, submit, totals, type Mode, type Progress } from './progress.ts'
+import type { Mission } from './rules.ts'
+import { crossing, handleImageFailure, tone } from './scene.ts'
+import { download, modes, StudentStore } from './storage.ts'
+import {
+  activity,
+  examples,
+  explain,
+  home,
+  mapView,
+  problemBtn,
+  problemInfo,
+  result,
+  saveBtn,
+  title,
+} from './views.ts'
+
+const main = document.querySelector('main')!
+const dialog = document.querySelector('dialog')!
+const live = document.getElementById('live')!
+document.addEventListener('error', handleImageFailure, true)
+let list: Mission[], notes: Notes, store: StudentStore
+let mode: Mode = 'pair',
+  screen = 'home',
+  mission: Mission,
+  p: Progress
+let review: { m: Mission; p: Progress; mode: Mode } | null = null
+let stage = 0,
+  opener = '',
+  trigger = '',
+  hideFeedback = false
+let cancelScene = () => {},
+  toastTimer = 0
+const options: PlayOptions = {
+  sound: false,
+  selected: null,
+  teacher: false,
+  large: false,
+  clueIndex: 0,
+  message: '',
+  crossing: false,
+  arrived: false,
+}
+const actionOf = (el: Element | null) => el?.closest('button')?.dataset.act
+const focus = (a?: string, root: Element = main) => {
+  const target = a ? root.querySelector<HTMLButtonElement>(`[data-act="${a}"]:not(:disabled)`) : null
+  if (target) target.focus({ preventScroll: true })
+  else if (root === main) main.focus({ preventScroll: true })
+}
+function say(text: string) {
+  live.textContent = ''
+  requestAnimationFrame(() => {
+    live.textContent = text
+  })
+}
+function modal(label: string, inner: string, cls = '', target?: string) {
+  if (!dialog.open) opener = trigger || actionOf(document.activeElement) || ''
+  dialog.removeAttribute('aria-describedby')
+  dialog.className = cls
+  dialog.innerHTML = `<h2 id="dialog-title">${label}</h2>${btn('close', icon('close'), 'plain close', '닫기')}${inner}`
+  if (!dialog.open) dialog.showModal()
+  dialog.scrollTop = 0
+  focus(target || 'close', dialog)
+}
+function close() {
+  if (!dialog.open) return
+  dialog.close()
+  focus(opener)
+  review = null
+}
+dialog.addEventListener('cancel', (e) => {
+  e.preventDefault()
+  close()
+})
+dialog.addEventListener('click', (e) => {
+  if (e.target === dialog) {
+    const r = dialog.getBoundingClientRect()
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close()
+  }
+})
+function problem() {
+  modal('저장 안내', problemInfo(store))
+}
+function save() {
+  const blocked = store.blocked
+  store.save()
+  if (!blocked && store.blocked) problem()
+}
+function clearTransient() {
+  cancelScene()
+  clearTimeout(toastTimer)
+  Object.assign(options, { selected: null, message: '', clueIndex: 0, crossing: false, arrived: false })
+  hideFeedback = false
+  stage = 0
+}
+function draw(target?: string, goTop = false) {
+  options.sound = store.data.settings.sound
+  document.body.classList.toggle('reduced', store.data.settings.reduced)
+  let view = ''
+  if (screen === 'home') view = home(store, list)
+  else if (screen === 'map') view = mapView(store, list, mode)
+  else if (screen === 'activity') view = activity(store, list)
+  else if (editing(p) || options.crossing) view = play(mission, p, options)
+  else view = result(mission, p, mode, stage, options.teacher, totals(store.data.recordsByMode[mode]))
+  main.innerHTML = view + problemBtn(store)
+  if (hideFeedback) main.querySelector('.feedback')?.remove()
+  const jump = main.querySelector<HTMLSelectElement>('#jump')
+  if (jump) {
+    jump.innerHTML = list
+      .map((m) => `<option value="${m.id}" ${m === mission ? 'selected' : ''}>${title(m)}</option>`)
+      .join('')
+    jump.onchange = () => go('teacher/' + jump.value)
+  }
+  if (!dialog.open) focus(target)
+  if (goTop) window.scrollTo(0, 0)
+}
+function message(text: string) {
+  options.message = text
+  main.querySelector('.toast')?.remove()
+  const toast = document.createElement('div')
+  toast.className = 'toast'
+  toast.textContent = text
+  main.querySelector('.scene,.sheet')?.append(toast)
+  say(text)
+  clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => {
+    options.message = ''
+    main.querySelector('.toast')?.remove()
+  }, 3100)
+}
+function route() {
+  const [view, who, id] = location.hash.slice(1).split('/')
+  const prev = options.teacher
+  const current = list.find((m) => m.id === (view === 'teacher' ? who : id))
+  close()
+  clearTransient()
+  options.teacher = false
+  mode = store.data.activeMode
+  screen = 'home'
+  if ((view === 'play' || view === 'map') && modes.includes(who as Mode)) {
+    mode = who as Mode
+    store.data.activeMode = mode
+    screen = 'map'
+    if (view === 'play' && current) {
+      screen = 'play'
+      mission = current
+      p = store.open(mission, mode)
+    }
+    save()
+  } else if (view === 'teacher' && current) {
+    if (!prev) options.large = false
+    screen = 'play'
+    options.teacher = true
+    mission = current
+    p = fresh(mission)
+  } else if (view === 'activity') screen = 'activity'
+  document.title =
+    (screen === 'play'
+      ? title(mission)
+      : screen === 'map'
+        ? '모험 지도'
+        : screen === 'activity'
+          ? '이번 활동'
+          : '숲속 다리 모험') + ' · 수다리'
+  draw(undefined, true)
+  if (screen === 'play') {
+    say(title(mission) + (p.phase === 'retry' ? ' 재도전 이어하기' : ''))
+    if (!options.teacher && store.damaged[mode].has(mission.id)) problem()
+  }
+}
+function go(path: string, replace = false) {
+  history[replace ? 'replaceState' : 'pushState'](null, '', '#' + path)
+  route()
+}
+function finish() {
+  clearTransient()
+  draw(undefined, true)
+  say(main.querySelector('h1')?.textContent || '다리를 이었어요')
+}
+function playAction(a: string) {
+  if (options.crossing) {
+    if (a === 'skip') finish()
+    return
+  }
+  const persist = () => {
+    if (!options.teacher) save()
+  }
+  const changed = (target: string) => {
+    clearTransient()
+    persist()
+    draw(target)
+    if (options.sound) tone()
+  }
+  if (a.startsWith('tile-') || a.startsWith('slot-') || a === 'return') {
+    const tile = a.startsWith('tile-')
+    const index = a === 'return' ? null : Number(a.split('-')[1])
+    const value = tile ? index : index !== null ? p.board[index] : null
+    if (!tile && index === 1 && mission.lockedCenter !== null) {
+      message(`가운데 ${mission.lockedCenter}은 고정된 수예요.`)
+      return
+    }
+    const selected = options.selected
+    if (selected !== null && !tile && value !== selected) {
+      if (move(mission, p, selected, index)) changed(index === null ? 'tile-' + selected : a)
+      return
+    }
+    if (value === null) {
+      message('먼저 옮길 숫자를 골라요.')
+      return
+    }
+    options.message = ''
+    options.selected = selected === value ? null : value
+    draw(a)
+    return
+  }
+  if (a === 'undo') {
+    if (undoMove(p)) changed('undo')
+    return
+  }
+  if (a === 'dismiss') {
+    main.querySelector('.feedback')?.remove()
+    hideFeedback = true
+    focus('check')
+    return
+  }
+  if (a === 'clue') {
+    options.clueIndex = 1 - options.clueIndex
+    draw(a)
+    say(main.querySelector('.feedback p')!.textContent!)
+  }
+  if (a === 'check') {
+    const outcome = submit(mission, p)
+    if (outcome === 'incomplete') {
+      message(`아직 ${p.board.filter((v) => v === null).length}칸이 비어 있어요.`)
+      return
+    }
+    options.message = ''
+    options.selected = null
+    if (outcome !== 'duplicate') persist()
+    if (outcome !== 'success') {
+      hideFeedback = false
+      draw(a)
+      say(main.querySelector('.feedback')?.textContent || '')
+      return
+    }
+    if (options.sound) tone(true)
+    if (store.data.settings.reduced) {
+      finish()
+      return
+    }
+    options.crossing = true
+    draw('skip')
+    cancelScene = crossing(() => {
+      options.arrived = true
+      main.querySelector('.scene')?.classList.add('arrived')
+    }, finish)
+    return
+  }
+  if (a === 'hint' || a === 'hint-next') {
+    const t = notes[mission.id],
+      reviewing = p.hintStep === 2
+    hint(p)
+    persist()
+    const body = p.hintStep === 1 ? t.hint1 : hint2(mission, p, t)
+    modal(
+      p.hintStep + '단계 힌트',
+      `${reviewing ? `<p>1단계 · ${t.hint1}</p>` : ''}<p id="hint-text" role="status"></p><div class="actions">${p.hintStep === 1 ? btn('hint-next', '2단계 힌트', 'honey') : ''}${btn('close', '판으로', 'teal')}</div>`,
+    )
+    dialog.querySelector('#hint-text')!.textContent = body
+    draw()
+  }
+  if (a === 'reset')
+    modal(
+      '판 다시 놓기',
+      `<p>${p.phase === 'retry' ? '첫 풀이에서 다시 시작할까요?' : '지금 놓은 수를 모두 거두고 다시 시작할까요?'}</p><div class="actions">${btn('close', '취소')}${btn('reset-yes', '다시 놓기', 'honey')}</div>`,
+    )
+  if (a === 'reset-yes' || a === 'practice' || a === 'retry' || a === 'original') {
+    close()
+    clearTransient()
+    if (options.teacher) p = fresh(mission)
+    else if (a === 'original') {
+      p.phase = p.second ? 'compare' : 'firstResult'
+      p.board = (p.second || p.first)!.slice()
+      p.undo = []
+      p.checked = false
+    } else {
+      const phase = a === 'retry' ? 'retry' : a === 'practice' ? 'practice' : p.phase
+      if (phase === 'play' || phase === 'retry' || phase === 'practice') startAttempt(mission, p, phase)
+    }
+    persist()
+    draw(undefined, true)
+    if (a === 'retry')
+      message(mode === 'pair' ? '이번에는 가로와 세로를 바꿔요.' : '다른 가운데 수로 도전해 보세요.')
+  }
+  if (a === 'next') {
+    const next = list[Number(mission.id)]
+    go(next ? 'play/' + mode + '/' + next.id : 'activity')
+  }
+  if (a === 'compare') {
+    stage = (stage + 1) % 3
+    draw('compare')
+    say(main.querySelector('.question')!.textContent!)
+    main.querySelector('.question')?.scrollIntoView({ block: 'nearest' })
+  }
+  if (a === 'zoom') {
+    options.large = !options.large
+    draw(a)
+  }
+  if (a === 'example') modal('예시 풀이 · ' + title(mission), examples(mission), 'big')
+  if (a === 'note')
+    modal(
+      '교사 해설',
+      `<p>${notes[mission.id].teacherNote}</p>${!mission.allowNewCenter ? '<p>가능한 가운데 수가 하나뿐이라 다른 배치를 만들어도 깃발은 주어지지 않아요.</p>' : ''}<p>발문 · ${mission.question}</p>`,
+    )
+}
+function settings() {
+  const d = store.data.settings
+  modal(
+    '놀이 설정',
+    `<div class="actions">${btn('audio', icon(d.sound ? 'sound' : 'mute') + (d.sound ? '소리 켜짐' : '소리 꺼짐'), 'cream', '', `aria-pressed="${d.sound}"`)}
+ ${btn('motion', '동작 줄이기 ' + (d.reduced ? '켬' : '끔'), 'cream', '', `aria-pressed="${d.reduced}"`)}
+ ${btn('help', '놀이 방법', 'teal')}
+ ${screen === 'play' && editing(p) ? btn('reset', '판 다시 놓기', 'honey') : ''}
+ ${screen === 'play' && p.phase === 'practice' ? btn('original', '저장한 풀이 보기') : ''}
+ </div>`,
+  )
+}
+function questionDialog() {
+  const r = review!
+  modal(
+    title(r.m),
+    `<p>${r.m.question}</p>${explain(r.p, r.mode)}${btn('resume-' + r.mode + '-' + r.m.id, '다리 열기', 'teal')}`,
+  )
+}
+function handle(a: string) {
+  if (a === 'close') {
+    close()
+    return
+  }
+  if (options.crossing && !['skip', 'map', 'home', 'exit', 'sound'].includes(a)) return
+  if (a === 'home' || a === 'exit') {
+    go('home', options.teacher)
+    return
+  }
+  if (a === 'map') {
+    go('map/' + mode)
+    return
+  }
+  if (a === 'pair' || a === 'solo') {
+    go('map/' + a)
+    return
+  }
+  if (a === 'teacher') {
+    go('teacher/01')
+    return
+  }
+  if (a === 'activity') {
+    go('activity')
+    return
+  }
+  if (a === 'problem') {
+    problem()
+    return
+  }
+  if (a.startsWith('repair-')) {
+    const [, k, n] = a.split('-')
+    const damaged = store.damaged[k as Mode]
+    store.repair(k as Mode, [...damaged.keys()][Number(n)])
+    close()
+    draw()
+    if (store.problem) problem()
+    return
+  }
+  if (a.startsWith('open-')) {
+    go('play/' + mode + '/' + a.split('-')[1])
+    return
+  }
+  if (a.startsWith('resume-')) {
+    const [, k, id] = a.split('-')
+    go('play/' + k + '/' + id)
+    return
+  }
+  if (a.startsWith('question-')) {
+    const [, k, id] = a.split('-')
+    review = {
+      mode: k as Mode,
+      m: list.find((m) => m.id === id)!,
+      p: store.data.recordsByMode[k as Mode][id],
+    }
+    questionDialog()
+    return
+  }
+  if (a === 'explain' || a === 'later') {
+    const target = review?.p ?? p
+    if (a === 'explain') target.explained = !target.explained
+    save()
+    draw('explain')
+    if (review) {
+      if (a === 'later') close()
+      else {
+        questionDialog()
+        focus('explain', dialog)
+      }
+    } else if (a === 'later') message('이번 활동에서 질문을 다시 볼 수 있어요.')
+    return
+  }
+  if (a === 'export') {
+    download(store)
+    return
+  }
+  if (a === 'new') {
+    modal(
+      '새 모둠',
+      `<p>이 기기에 저장된 짝 활동과 혼자 연습 기록을 모두 지울까요?</p><div class="actions">${saveBtn}${btn('close', '취소')}${btn('erase', '지우고 시작', 'teal')}</div>`,
+    )
+    return
+  }
+  if (a === 'erase') {
+    if (store.clear()) go('home', true)
+    else
+      modal(
+        '기록을 지우지 못했어요',
+        '<p>브라우저 저장 설정을 확인해 주세요. 지금 기록은 남겨 두었어요.</p>' + saveBtn,
+      )
+    return
+  }
+  if (a === 'sound' || a === 'audio' || a === 'motion') {
+    const d = store.data.settings
+    if (a === 'motion') d.reduced = !d.reduced
+    else {
+      d.sound = !d.sound
+      if (d.sound) tone()
+    }
+    save()
+    if (options.crossing) {
+      const button = main.querySelector('[data-act="sound"]')!
+      button.innerHTML = icon(d.sound ? 'sound' : 'mute')
+      button.setAttribute('aria-label', d.sound ? '소리 끄기' : '소리 켜기')
+      button.setAttribute('aria-pressed', String(d.sound))
+    } else draw(a)
+    if (a !== 'sound') {
+      settings()
+      focus(a, dialog)
+    }
+    return
+  }
+  if (a === 'settings' || a === 'menu') {
+    settings()
+    return
+  }
+  if (a === 'help') {
+    modal(
+      '놀이 방법',
+      `<p>숫자를 한 번, 옮길 칸을 한 번 눌러요. 놓인 숫자끼리 바꾸거나 받침대로 돌려보낼 수도 있어요.</p><p>가로는 왼쪽에서 오른쪽으로, 세로는 위에서 아래로 읽어요. 가운데 수는 두 줄 모두에 써요.</p><p>두 규칙을 맞춘 다음 ‘다리 확인’을 눌러요. 깃발 미션에서는 다른 가운데로 한 번 더 풀어 보세요.</p><p>짝과 함께라면 가로와 세로를 하나씩 맡고 가운데는 의논해요.</p>${btn('close', '알겠어요', 'honey')}`,
+    )
+    return
+  }
+  if (screen === 'play') playAction(a)
+}
+document.addEventListener('click', (e) => {
+  const a = actionOf(e.target as Element)
+  if (a) {
+    trigger = a
+    handle(a)
+    trigger = ''
+  }
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !dialog.open && options.selected !== null) {
+    options.selected = null
+    draw(actionOf(document.activeElement))
+  }
+})
+async function load() {
+  main.innerHTML = '<p class="loading">다리를 준비하고 있어요</p>'
+  try {
+    const read = async (url: string) => {
+      const r = await fetch(url, { signal: AbortSignal.timeout(12000) })
+      if (!r.ok) throw Error('데이터')
+      return r.json()
+    }
+    const [data, teaching] = await Promise.all([read(missionsUrl), read(notesUrl)])
+    list = validate(data, teaching)
+    notes = teaching
+  } catch {
+    main.innerHTML = `<div class="loading">미션을 열지 못했어요<br>${btn('reload', '다시 시도', 'honey')}</div>`
+    main.querySelector('button')!.onclick = () => void load()
+    return
+  }
+  store = new StudentStore(list, matchMedia('(prefers-reduced-motion: reduce)').matches)
+  window.addEventListener('popstate', route)
+  window.addEventListener('pagehide', () => cancelScene())
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) route()
+  })
+  route()
+  if (store.problem) problem()
+}
+void load()

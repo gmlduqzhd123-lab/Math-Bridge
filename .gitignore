@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.vite/
+
+evidence/screens/
+evidence/*.zip
+sudari-spec/*.md

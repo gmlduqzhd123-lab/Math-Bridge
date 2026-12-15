@@ -1,0 +1,31 @@
+{
+  "name": "sudari-forest",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "node scripts/preview.mjs",
+    "verify": "node sudari-spec/qa/verify.mjs && node sudari-spec/qa/verify.mjs ./tests/adapter.mjs",
+    "test": "npm run verify && node --test tests/*.test.mjs",
+    "e2e": "node tests/browser.mjs",
+    "check": "npm test && npm run build && npm run e2e"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@fontsource/jua": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "playwright": "^1.65.2",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gmlduqzhd123-lab/Math-Bridge.git"
+  }
+}

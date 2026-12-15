@@ -1,0 +1,200 @@
+import { fresh, editing, type Progress, type Mode } from './progress.ts'
+import { validBoard, isWinningBoard, type Mission } from './rules.ts'
+export const key = 'sudari:forest:v1'
+export const modes = ['pair', 'solo'] as const
+type PerMode<T> = Record<Mode, T>
+interface Save {
+  schemaVersion: 1
+  contentVersion: 1
+  activeMode: Mode
+  settings: { sound: boolean; reduced: boolean }
+  lastMissionByMode: PerMode<string | null>
+  recordsByMode: PerMode<Record<string, Progress>>
+}
+const blank = (reduced = false): Save => ({
+  schemaVersion: 1,
+  contentVersion: 1,
+  activeMode: 'pair',
+  settings: { sound: false, reduced },
+  lastMissionByMode: { pair: null, solo: null },
+  recordsByMode: { pair: {}, solo: {} },
+})
+function object(x: unknown) {
+  return !!x && typeof x === 'object' && !Array.isArray(x)
+}
+function same(a: unknown, b: unknown) {
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+export function validRecord(m: Mission, p: Progress) {
+  if (
+    !object(p) ||
+    p.id !== m.id ||
+    !validBoard(m, p.board) ||
+    !Array.isArray(p.undo) ||
+    p.undo.length > 50 ||
+    p.undo.some((b) => !validBoard(m, b)) ||
+    !Number.isSafeInteger(p.checks) ||
+    p.checks < 0 ||
+    ![p.hintStep, p.maxHint].every((h) => [0, 1, 2].includes(h)) ||
+    typeof p.checked !== 'boolean' ||
+    typeof p.explained !== 'boolean'
+  )
+    return false
+  if (p.first !== null && !isWinningBoard(m, p.first)) return false
+  if (
+    p.second !== null &&
+    (!m.allowNewCenter || !p.first || !isWinningBoard(m, p.second) || p.first[1] === p.second[1])
+  )
+    return false
+  if (
+    p.checked &&
+    (!editing(p) ||
+      p.board.includes(null) ||
+      (isWinningBoard(m, p.board) && !(p.phase === 'retry' && p.first?.[1] === p.board[1])))
+  )
+    return false
+  if (p.phase === 'play') return !p.first && !p.second && !p.explained
+  if (!p.first) return false
+  switch (p.phase) {
+    case 'retry':
+      return !p.second && m.allowNewCenter
+    case 'firstResult':
+      return !p.second && same(p.board, p.first)
+    case 'compare':
+      return same(p.board, p.second)
+    case 'practice':
+      return true
+    case 'practiceResult':
+      return isWinningBoard(m, p.board)
+    default:
+      return false
+  }
+}
+export const warning = '지금은 이 탭에서만 진행돼요. 닫기 전에 기록을 내려받으세요.'
+export class StudentStore {
+  data: Save
+  blocked = false
+  badRoot = false
+  deletionFailed = false
+  damaged: PerMode<Map<string, unknown>> = { pair: new Map(), solo: new Map() }
+  storage?: Pick<Storage, 'getItem' | 'setItem'>
+  constructor(missions: Mission[], reduced = false, storage?: Pick<Storage, 'getItem' | 'setItem'>) {
+    this.data = blank(reduced)
+    let raw
+    try {
+      this.storage = storage ?? window.localStorage
+      raw = this.storage.getItem(key)
+    } catch {
+      this.blocked = true
+      return
+    }
+    if (raw === null) return
+    try {
+      const d: Save = JSON.parse(raw)
+      if (
+        d.schemaVersion !== 1 ||
+        d.contentVersion !== 1 ||
+        !modes.includes(d.activeMode) ||
+        typeof d.settings?.sound !== 'boolean' ||
+        typeof d.settings?.reduced !== 'boolean' ||
+        !object(d.lastMissionByMode) ||
+        !object(d.recordsByMode)
+      )
+        throw Error()
+      this.data.activeMode = d.activeMode
+      this.data.settings = { sound: d.settings.sound, reduced: d.settings.reduced }
+      for (const mode of modes) {
+        const records = d.recordsByMode[mode]
+        if (!object(records)) throw Error()
+        for (const [id, p] of Object.entries(records)) {
+          const m = missions.find((m) => m.id === id)
+          if (m && validRecord(m, p)) this.data.recordsByMode[mode][id] = p
+          else this.damaged[mode].set(id, p)
+        }
+        const last = d.lastMissionByMode[mode]
+        this.data.lastMissionByMode[mode] =
+          last && Object.hasOwn(this.data.recordsByMode[mode], last) ? last : null
+      }
+    } catch {
+      this.badRoot = true
+    }
+  }
+  get problem() {
+    return this.blocked || this.badRoot || this.damaged.pair.size + this.damaged.solo.size > 0
+  }
+  open(m: Mission, mode: Mode) {
+    const d = this.data
+    d.activeMode = mode
+    d.lastMissionByMode[mode] = m.id
+    return (d.recordsByMode[mode][m.id] ??= fresh(m))
+  }
+  save() {
+    if (this.badRoot || this.blocked) return false
+    // Write back damaged entries unmodified until the user chooses to discard them.
+    const copy = structuredClone(this.data)
+    for (const mode of modes) {
+      Object.assign(copy.recordsByMode[mode], Object.fromEntries(this.damaged[mode]))
+    }
+    try {
+      this.storage!.setItem(key, JSON.stringify(copy))
+      return true
+    } catch {
+      this.blocked = true
+      return false
+    }
+  }
+  repair(mode: Mode, id: string) {
+    this.damaged[mode].delete(id)
+    return this.save()
+  }
+  clear() {
+    const prev = this.data
+    this.data = { ...blank(), settings: prev.settings }
+    const damaged = this.damaged,
+      badRoot = this.badRoot
+    this.badRoot = false
+    this.damaged = { pair: new Map(), solo: new Map() }
+    this.blocked = !this.storage
+    if (!this.save()) {
+      this.data = prev
+      this.damaged = damaged
+      this.badRoot = badRoot
+      this.deletionFailed = true
+      return false
+    }
+    this.deletionFailed = false
+    return true
+  }
+  exportActivity() {
+    const { schemaVersion, contentVersion, recordsByMode } = this.data
+    const activities = modes.flatMap((mode) =>
+      Object.values(recordsByMode[mode]).map((p) => ({
+        mode,
+        id: p.id,
+        summary: {
+          success: !!p.first,
+          flag: !!p.second,
+          checks: p.checks,
+          maxHint: p.maxHint,
+          explained: p.explained,
+        },
+        first: p.first,
+        second: p.second,
+      })),
+    )
+    return { schemaVersion, contentVersion, activities }
+  }
+}
+export function download(store: StudentStore) {
+  const d = new Date()
+  const date = [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+    .map((n) => String(n).padStart(2, '0'))
+    .join('')
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(
+    new Blob([JSON.stringify(store.exportActivity(), null, 2)], { type: 'application/json' }),
+  )
+  link.download = `sudari-activity-${date}.json`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+}

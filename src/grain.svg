@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 140" width="520" height="140" preserveAspectRatio="none">
+<defs><filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence baseFrequency=".009 .12" numOctaves="3" seed="42" stitchTiles="stitch"/><feColorMatrix values=".45 0 0 0 .2 .45 0 0 0 .12 .45 0 0 0 .05 0 0 0 .5 0"/></filter></defs>
+<rect width="100%" height="100%" filter="url(#f)" opacity=".6"/>
+<g fill="#512309" opacity=".28">
+<path d="M0 16Q50 7 126 15T287 16Q342 9 377 15Q300 12 230 23Q140 17 93 16T0 20M0 62C50 61 114 30 174 51S295 82 360 66C421 56 466 68 520 62V68C449 72 439 55 349 78S187 54 140 51S49 72 0 68M0 111Q55 100 110 109T260 100Q240 110 171 115T0 114M338 124Q380 111 444 117T520 111V114Q480 123 433 122T338 124"/>
+<path fill-rule="evenodd" d="M268 42C324 43 346 26 383 31S436 50 507 43C448 51 408 44 381 48S308 44 268 42 M319 41Q347 42 375 43T418 43Q375 28 319 41"/>
+<ellipse cx="371" cy="39" rx="15" ry="3"/>
+</g><path stroke="#ffce72" fill="none" stroke-width="3" opacity=".36" d="M0 37C65 40 100 15 169 36S290 65 361 56M0 83Q92 54 172 74T339 89M235 132Q286 105 425 107M444 25L520 17M428 81L520 83"/><path stroke="#ffebaf" opacity=".4" d="M20 9H74M199 29H242M304 97H375M405 55H436"/></svg>
