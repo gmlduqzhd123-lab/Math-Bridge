@@ -1,9 +1,11 @@
+import { challengeOf, worldOf, size } from './catalog.ts'
+import { brief, growth } from './habitat.ts'
 import { teacherBar, type Demo, revealBoard } from './teacher.ts'
 import { thinking } from './learning.ts'
 import { puppet } from './otter.ts'
 import { arrow, backdrop, bridge, flag, friend, icon, logo } from './art.ts'
 import { positions } from './board.ts'
-import { axisLabel, label, evaluate } from './content.ts'
+import { axisLabel, label, evaluate, operator, arithmetic } from './content.ts'
 import { axes, line, type Axis, type Mission, type Solution } from './rules.ts'
 import type { Progress } from './progress.ts'
 import { btn } from './controls.ts'
@@ -21,6 +23,8 @@ export interface PlayOptions {
   crossing: boolean
   arrived: boolean
   zoneWin: boolean
+  bridges: number
+  reunion: boolean
   placed: boolean
   pair: boolean
   aid: number
@@ -31,6 +35,8 @@ export interface PlayOptions {
 }
 export const colors = ['sky', 'gold', 'sky', 'mint', 'mint']
 export function play(m: Mission, p: Progress, o: PlayOptions) {
+  const world = worldOf(m.id)
+  const final = challengeOf(m) === 'final'
   const demo = o.demo
   const showing = demo && demo.reveal > 0
   const board = showing ? revealBoard(m, demo) : p.board
@@ -48,7 +54,31 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
     const turn = o.alternate && n === (p.turn ?? (retry ? 2 : 1))
     return `<small class="who ${turn ? 'active' : ''}">${n}번${turn ? ' 차례' : ''}</small>`
   }
-  const tipAxis = hintAxis[m.id]?.[o.tipLevel - 1]
+  const tipAxis = (m.hintAxes ?? hintAxis[m.id])[o.tipLevel - 1]
+  const fresh = !retry && !p.undo.length && !p.checked
+  const centerSet = o.placed && p.undo.length === 1 && board[1] !== null && p.undo[0][1] === null
+  const speech =
+    !o.teacher &&
+    !o.tip &&
+    !o.message &&
+    !o.crossing &&
+    !o.selected &&
+    (!o.aid || fresh) &&
+    p.phase !== 'practice'
+      ? report
+        ? report.every((r) => r.right)
+          ? '다른 가운데도 찾아볼까?'
+          : report.some((r) => r.right)
+            ? report[0].right
+              ? '가로가 이어졌어!'
+              : '세로가 이어졌어!'
+            : '조금만 더 생각해 보자!'
+        : fresh
+          ? brief(m)
+          : centerSet
+            ? '가운데는 두 길이 함께 써!'
+            : ''
+      : ''
   const reaction = o.tip
     ? 'helping'
     : o.selected !== null
@@ -62,7 +92,7 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
           : ''
   const mascot = friend.replace(
     '</div>',
-    puppet() +
+    puppet(world) +
       `<b class="mood">${o.tip ? icon('bulb') : reaction === 'ponder' ? '?' : reaction === 'wave-paw' ? '✓' : ''}</b><svg class="win-flag" viewBox="0 0 24 24">${icon('flag')}</svg></div>`,
   )
   const tiles = board
@@ -89,7 +119,7 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
       const deltas = report
         ? axes
             .map((a) => {
-              if (!m[a].startsWith('D')) return ''
+              if (!'DR'.includes(m[a][0])) return ''
               const idx = a === 'horizontal' ? [0, 1] : [3, 1]
               const j = idx.indexOf(i)
               if (j < 0) return ''
@@ -126,14 +156,15 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
     )
     .join('')
   const teacherTools = demo ? teacherBar(demo, o.large, m.lockedCenter !== null, o.crossing) : ''
-  return `${o.teacher ? teacherTools : ''}<section class="field shade-${o.shade} ${o.teacher ? 'demo' : ''} ${o.teacher && o.large ? 'large' : ''}"><div ${demo?.writing || showing ? 'inert' : ''} class="scene ${o.zoneWin ? 'zone-win' : ''} ${reaction} ${p.phase === 'practiceResult' ? 'quick' : ''} ${p.phase === 'compare' ? 'flag-win' : ''} ${o.crossing ? 'crossing' : ''} ${o.arrived ? 'arrived' : ''}">
-  ${backdrop}${bridge}${flag}${mascot}
+  return `${o.teacher ? teacherTools : ''}<section class="field shade-${o.shade} ${o.teacher ? 'demo' : ''} ${o.teacher && o.large ? 'large' : ''}"><div ${demo?.writing || showing ? 'inert' : ''} class="scene ${final ? 'finale' : ''} ${o.bridges >= 9 ? 'flourishing' : ''} ${o.reunion ? 'meet' : ''} ${o.zoneWin ? 'zone-win' : ''} ${reaction} ${p.phase === 'practiceResult' ? 'quick' : ''} ${p.phase === 'compare' ? 'flag-win' : ''} ${o.crossing ? 'crossing' : ''} ${o.arrived ? 'arrived' : ''}">
+  ${backdrop(world)}${growth(world, o.bridges, final, o.bridges === size)}${bridge}${flag}${mascot}
+  ${speech ? `<p class="chat">${speech}</p>` : ''}
   ${o.crossing ? `<div class="celebrate" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--angle:${i * 22.5}deg"></i>`).join('')}</div>` : ''}
   <header>${btn(o.teacher ? 'exit' : 'home', logo, 'brand', o.teacher ? '시연 종료하고 시작으로' : '시작 화면')}
   <h1 class="sign ${m.title.length >= 6 ? 'wide' : ''}"><i></i>${m.id} ${m.title}<i></i></h1>
   <div class="top-actions">${btn(o.teacher ? 'settings' : 'map', icon(o.teacher ? 'gear' : 'map'), 'orb', o.teacher ? '설정' : '모험 지도')}${soundBtn(o.sound)}</div></header>
-  <div class="rules">${axes.map((axis) => `<div class="rule ${axis} ${report ? (report.find((r) => r.axis === axis)?.right ? 'ok' : 'again') : ''} ${'AM'.includes(m[axis]) ? 'long' : ''}">${role(axis)}${o.crossing ? icon('check') : arrow(axis === 'vertical')}${axisLabel(axis)} ${label(m[axis], axis === 'vertical')}</div>`).join('')}</div>
-  ${!o.tip && !report && !o.message && !o.crossing ? thinking(m, board, o.aid) : ''}
+  <div class="rules">${axes.map((axis) => `<div class="rule ${axis} ${report ? (report.find((r) => r.axis === axis)?.right ? 'ok' : 'again') : ''} ${'AMXQ'.includes(m[axis]) ? 'long' : 'BF'.includes(m[axis][0]) || m[axis] === 'G' ? 'extended' : ''}">${role(axis)}${o.crossing ? icon('check') : arrow(axis === 'vertical')}${axisLabel(axis)} ${label(m[axis], axis === 'vertical')}</div>`).join('')}</div>
+  ${!o.tip && !report && !o.message && !o.crossing ? thinking(m, board, o.aid, fresh && m.challenge && m.challenge !== 'build' ? speech : '') : ''}
   <div class="board" role="group" aria-label="숫자 다리" ${o.crossing ? 'inert' : ''}>${tiles}</div>
   ${retry ? btn('first-look', icon('flag') + `<span><strong>첫 가운데 ${p.first![1]}</strong><small>${changeCenter ? '<span class="extra">다른 가운데로 도전해요 · </span>' : ''}첫 풀이 보기</small></span>`, 'cream goal') : p.phase === 'practice' ? '<p class="retry-tag">다시 연습</p>' : ''}
   <div class="dock" ${o.crossing ? 'inert' : ''}>
@@ -144,7 +175,7 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
     ${btn('check', icon(retry ? 'flag' : 'check') + checkLabel, complete && !changeCenter ? 'honey' : 'teal', checkLabel)}</div>
   </div>
   ${onBoard && !o.crossing ? btn('return', icon('down') + '받침대로', 'cream return') : ''}
-  ${!o.tip && !report && !o.message && !o.crossing && !o.aid ? `<p class="phone-brief">${o.selected !== null ? '옮길 칸을 눌러요.' : changeCenter ? '가운데 수를 바꾸고 두 길을 다시 이어요.' : complete ? '두 규칙을 모두 맞췄나요?' : '숫자를 누르거나 끌어서 놓아요.'}</p>` : ''}
+  ${!o.tip && !report && !o.message && !o.crossing && !o.aid ? `<p class="phone-brief">${o.selected !== null ? '옮길 칸을 눌러요.' : changeCenter ? '가운데 수를 바꾸고 두 길을 다시 이어요.' : complete ? speech || '두 규칙을 모두 맞췄나요?' : speech || '숫자를 누르거나 끌어서 놓아요.'}</p>` : ''}
   ${o.message ? `<div class="toast">${o.message}</div>` : ''}
   ${report ? feedback(m, p, o.clueIndex) : ''}
   ${o.tip ? `<aside class="guide hint-bubble"><div class="bubble-inner"><header>${icon('bulb')} ${o.tipLevel}단계 힌트</header>${btn('close', icon('close'), 'plain close-guide', '힌트 닫기')}<p>${o.tip}</p><div class="guide-actions">${o.tipLevel === 1 ? btn('hint-next', '2단계 힌트', 'honey') : btn('hint-prev', '1단계 · 다시 보기', 'teal')}</div></div></aside>` : ''}
@@ -185,11 +216,15 @@ function observation(rule: string, [a, b, c]: number[]) {
   switch (rule[0]) {
     case 'S':
       return `${a} + ${b} + ${c} = ${a + b + c}`
+    case 'G':
+    case 'R':
     case 'D':
       return `${a} → ${b} → ${c}`
+    case 'F':
+      return `${n} ÷ ${[a, b, c].find((v) => n % v)}`
     case 'B':
       return `${[a, b, c].find((v) => v % n)} ÷ ${n}`
     default:
-      return `${a} ${rule === 'M' ? '×' : '+'} ${b} = ${rule === 'M' ? a * b : a + b} ≠ ${c}`
+      return `${a} ${operator(rule)} ${b} = ${arithmetic(rule, a, b)} ≠ ${c}`
   }
 }

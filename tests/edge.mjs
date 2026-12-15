@@ -10,6 +10,7 @@ export async function devices(browser, url, engine = 'chromium') {
     await snap(engine + '-home-' + w)
   }
   await click('pair')
+  await click('world-1')
   await size(360, 800)
   await layout('지도 360')
   await snap(engine + '-map-360')
@@ -124,6 +125,7 @@ export async function keyboard(browser, url) {
   }
   await press('sound')
   await press('solo')
+  await press('world-1')
   await press('open-01')
   await press('hint')
   await page.keyboard.press('Escape')
@@ -147,6 +149,7 @@ export async function keyboard(browser, url) {
   await press('motion')
   await page.keyboard.press('Escape')
   await press('pair')
+  await press('world-1')
   await press('open-01')
   for (const [v, i] of [
     [1, 0],
@@ -168,10 +171,12 @@ export async function recovery(browser, url) {
   const g = await setup(browser, url)
   await g.load()
   await g.click('solo')
+  await g.click('world-1')
   await g.click('open-01')
   await g.place(2, 3)
   await g.click('home')
   await g.click('pair')
+  await g.click('world-1')
   await g.click('open-04')
   await g.solve(a)
   await g.page.evaluate((key) => {
@@ -207,6 +212,7 @@ export async function recovery(browser, url) {
     assert.match(await x.content(), /이 탭에서만/)
     await x.click('close')
     if (type === 'getItem') await x.click('pair')
+    await x.click('world-1')
     await x.click('open-04')
     await x.solve(a)
     await x.click('map')
@@ -239,6 +245,7 @@ export async function fallback(browser, url) {
     )
     await g.load()
     await g.click('pair')
+    await g.click('world-1')
     await g.click('open-04')
     await g.page.waitForSelector(file === 'otter' ? '.otter span:not([hidden])' : '.scene.no-forest')
     await g.snap('fallback-' + file)
@@ -252,6 +259,7 @@ export async function interrupted(browser, url) {
   const g = await setup(browser, url, false)
   await g.load()
   await g.click('pair')
+  await g.click('world-1')
   await g.click('open-04')
   await g.solve(a)
   await g.page.reload()

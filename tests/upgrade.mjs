@@ -13,6 +13,7 @@ export async function interaction(browser, url) {
   await load()
   await size(1024, 768)
   await click('pair')
+  await click('world-1')
   await click('open-04')
   const drag = async (from, to, touch = false) => {
     const start = await point(el(from)),
@@ -139,6 +140,7 @@ export async function interaction(browser, url) {
   await page.waitForFunction(() => !document.fullscreenElement)
   await click('home')
   await click('solo')
+  await click('world-1')
   await click('journal')
   assert.equal(await page.locator('.earned').count(), 0)
   await click('close')
@@ -157,6 +159,7 @@ export async function teaching(browser, url) {
   await load()
   await size(1024, 768)
   await click('pair')
+  await click('world-1')
   await click('open-04')
   await place(2, 0)
   await click('home')

@@ -1,9 +1,9 @@
 import { axes, line, type Board, type Mission, type Axis, type Solution } from './rules.ts'
-import { axisLabel } from './content.ts'
+import { axisLabel, operator, arithmetic } from './content.ts'
 export const aids = ['기본', '생각 도우미', '계산 도움'] as const
-export function thinking(m: Mission, b: Board, level: number) {
+export function thinking(m: Mission, b: Board, level: number, instruction = '') {
   if (level === 0) return ''
-  return `<aside class="thinking" aria-label="${aids[level]}">${axes.map((axis) => `<div><b>${axisLabel(axis)}</b> ${expression(m, axis, b, level === 2)}</div>`).join('')}</aside>`
+  return `<aside class="thinking" aria-label="${aids[level]}">${instruction ? `<span class="task-note">${instruction}</span>` : ''}${axes.map((axis) => `<div><b>${axisLabel(axis)}</b> ${expression(m, axis, b, level === 2)}</div>`).join('')}</aside>`
 }
 export function expression(m: Mission, axis: Axis, board: Board, calculate: boolean) {
   const code = m[axis],
@@ -17,15 +17,26 @@ export function expression(m: Mission, axis: Axis, board: Board, calculate: bool
       const sum = values.reduce<number>((s, v) => s + (v ?? 0), 0)
       return `${x} + ${y} + ${z} → 목표 ${n}` + (calculate ? ` · 현재 ${sum}` : '')
     }
+    case 'G':
+      return calculate
+        ? `${x} × 2 → ${a === null ? '□' : 2 * a} · ${y} × 2 → ${b === null ? '□' : 2 * b}`
+        : `${x} → ${y} → ${z} (두 배씩)`
+    case 'F':
+      return calculate
+        ? '나머지　' + values.map((v) => (v === null ? '□' : n % v)).join(' · ')
+        : `${n} ÷ (${x}, ${y}, ${z})`
+    case 'R':
     case 'D':
-      return calculate ? `${x} ⟶(${gap(a, b)}) ${y} ⟶(${gap(b, c)}) ${z}` : `${x} → ${y} → ${z}　(+${n}씩)`
+      return calculate
+        ? `${x} ⟶(${gap(a, b)}) ${y} ⟶(${gap(b, c)}) ${z}`
+        : `${x} → ${y} → ${z}　(${code[0] === 'D' ? '+' : '−'}${n}씩)`
     case 'B':
       return calculate
         ? '나머지　' + values.map((v) => (v === null ? '□' : v % n)).join(' · ')
         : `${x}, ${y}, ${z} ÷ ${n}`
     default: {
-      const sign = code === 'M' ? '×' : '+'
-      const result = a !== null && b !== null ? (code === 'M' ? a * b : a + b) : '□'
+      const sign = operator(code)
+      const result = a !== null && b !== null ? arithmetic(code, a, b) : '□'
       return `${x} ${sign} ${y} → ${z}` + (calculate ? ` · 계산값 ${result}` : '')
     }
   }
@@ -38,6 +49,14 @@ function metric(rule: string, [a, b, c]: number[]) {
   switch (rule[0]) {
     case 'S':
       return { label: '양 끝의 합', v: a + c }
+    case 'F':
+      return { label: `${n} ÷ 가운데`, v: n / b }
+    case 'X':
+      return { label: '차', v: a - b }
+    case 'Q':
+      return { label: '몫', v: a / b }
+    case 'R':
+    case 'G':
     case 'D':
       return { label: '시작 수', v: a }
     case 'B':

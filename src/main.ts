@@ -13,7 +13,10 @@ import missionsUrl from '../sudari-spec/data/missions.json?url'
 import notesUrl from '../sudari-spec/data/teaching.json?url'
 import { icon } from './art.ts'
 import { move, undoMove } from './board.ts'
-import { hint2, validate, type Notes } from './content.ts'
+import './worlds.css'
+import { worlds, worldOf, recordsIn, campaign, size } from './catalog.ts'
+import { atlas, album } from './atlas.ts'
+import { hint2, type Notes } from './content.ts'
 import { play, type PlayOptions } from './play.ts'
 import { btn } from './controls.ts'
 import { editing, fresh, hint, startAttempt, submit, totals, type Mode, type Progress } from './progress.ts'
@@ -54,6 +57,7 @@ let mode: Mode = 'pair',
   mission: Mission,
   p: Progress
 let review: { m: Mission; p: Progress; mode: Mode } | null = null
+let world = 0
 let stage = 0,
   opener = '',
   trigger = ''
@@ -75,6 +79,8 @@ const options: PlayOptions = {
   alternate: false,
   tip: '',
   zoneWin: false,
+  bridges: 0,
+  reunion: false,
   tipLevel: 1,
   hideFeedback: false,
 }
@@ -145,6 +151,10 @@ function draw(target?: string, goTop = false) {
   detachTrail()
   detachInk = detachTrail = () => {}
   options.zoneWin = unlocked.some((b) => b.index >= 1 && b.index <= 3)
+  const localTotals = totals(recordsIn(store.data.recordsByMode[mode], world))
+  options.bridges = options.teacher ? 0 : localTotals.bridges
+  options.reunion = unlocked.some((b) => b.index === 4)
+  main.dataset.theme = worlds[world].theme
   options.sound = store.data.settings.sound
   options.pair = !options.teacher && mode === 'pair'
   options.aid = store.data.settings.aid
@@ -152,11 +162,11 @@ function draw(target?: string, goTop = false) {
   document.body.classList.toggle('reduced', store.data.settings.reduced)
   let view = ''
   if (screen === 'home') view = home(store, list)
-  else if (screen === 'map') view = mapView(store, list, mode)
+  else if (screen === 'worlds') view = atlas(store, mode)
+  else if (screen === 'map') view = mapView(store, list, mode, world)
   else if (screen === 'activity') view = activity(store, list)
   else if (editing(p) || options.crossing) view = play(mission, p, options)
-  else
-    view = result(mission, p, mode, stage, options.teacher, totals(store.data.recordsByMode[mode]), unlocked)
+  else view = result(mission, p, mode, stage, options.teacher, localTotals, unlocked)
   main.style.setProperty('--ambient', String(-performance.now() / 1000) + 's')
   main.innerHTML = view + problemBtn(store)
   if (options.placed && target?.startsWith('slot-'))
@@ -167,8 +177,14 @@ function draw(target?: string, goTop = false) {
   if (trail) detachTrail = mountTrail(trail)
   const jump = main.querySelector<HTMLSelectElement>('#jump')
   if (jump) {
-    jump.innerHTML = list
-      .map((m) => `<option value="${m.id}" ${m === mission ? 'selected' : ''}>${title(m)}</option>`)
+    jump.innerHTML = worlds
+      .map(
+        (w, i) =>
+          `<optgroup label="${w.name}">${list
+            .slice(i * size, i * size + size)
+            .map((m) => `<option value="${m.id}" ${m === mission ? 'selected' : ''}>${title(m)}</option>`)
+            .join('')}</optgroup>`,
+      )
       .join('')
     jump.onchange = () => go('teacher/' + jump.value)
   }
@@ -208,13 +224,19 @@ function route() {
   options.demo = undefined
   mode = store.data.activeMode
   screen = 'home'
-  if ((view === 'play' || view === 'map') && modes.includes(who as Mode)) {
+  world = 0
+  if ((view === 'play' || view === 'map' || view === 'worlds') && modes.includes(who as Mode)) {
     mode = who as Mode
     store.data.activeMode = mode
-    screen = 'map'
+    screen = view === 'worlds' ? 'worlds' : 'map'
+    world =
+      view === 'map' && id && worlds[Number(id) - 1]
+        ? Number(id) - 1
+        : worldOf(store.data.lastMissionByMode[mode] ?? '01')
     if (view === 'play' && current) {
       screen = 'play'
       mission = current
+      world = worldOf(mission.id)
       p = store.open(mission, mode)
     }
     save()
@@ -223,6 +245,7 @@ function route() {
     screen = 'play'
     options.teacher = true
     mission = current
+    world = worldOf(mission.id)
     const demo = demoBoards.get(mission.id) ?? newDemo(mission)
     demo.writing = null
     demo.reveal = 0
@@ -237,11 +260,13 @@ function route() {
   document.title =
     (screen === 'play'
       ? title(mission)
-      : screen === 'map'
-        ? '모험 지도'
-        : screen === 'activity'
-          ? '이번 활동'
-          : '숲속 다리 모험') + ' · 수다리'
+      : screen === 'worlds'
+        ? '세계 지도'
+        : screen === 'map'
+          ? worlds[world].name
+          : screen === 'activity'
+            ? '이번 활동'
+            : '다섯 세계의 모험') + ' · 수다리'
   draw(undefined, true)
   if (screen === 'play') {
     say(title(mission) + (p.phase === 'retry' ? ' 재도전 이어하기' : ''))
@@ -312,7 +337,7 @@ function playAction(a: string) {
   if (a === 'check') {
     options.tip = ''
     const records = store.data.recordsByMode[mode]
-    const previous = badges(records)
+    const previous = badges(records, world)
     const outcome = submit(mission, p)
     if (outcome === 'incomplete') {
       message(`아직 ${p.board.filter((v) => v === null).length}칸이 비어 있어요.`)
@@ -327,7 +352,7 @@ function playAction(a: string) {
       say(main.querySelector('.feedback')?.textContent || '')
       return
     }
-    unlocked = options.teacher ? [] : badges(records).filter((b, i) => b.done && !previous[i].done)
+    unlocked = options.teacher ? [] : badges(records, world).filter((b, i) => b.done && !previous[i].done)
     if (options.sound) tone(true)
     if (store.data.settings.reduced) {
       finish()
@@ -342,6 +367,7 @@ function playAction(a: string) {
       },
       finish,
       p.phase === 'practiceResult',
+      options.reunion,
     )
     return
   }
@@ -375,7 +401,7 @@ function playAction(a: string) {
   if (a === 'reset')
     modal(
       '판 다시 놓기',
-      `<p>${p.phase === 'retry' ? '첫 풀이에서 다시 시작할까요?' : '지금 놓은 수를 모두 거두고 다시 시작할까요?'}</p><div class="actions">${btn('close', '취소')}${btn('reset-yes', '다시 놓기', 'honey')}</div>`,
+      `<p>${p.phase === 'retry' ? '첫 풀이에서 다시 시작할까요?' : mission.start ? '미션을 시작할 때의 배치로 돌아갈까요?' : '지금 놓은 수를 모두 거두고 다시 시작할까요?'}</p><div class="actions">${btn('close', '취소')}${btn('reset-yes', '다시 놓기', 'honey')}</div>`,
     )
   if (a === 'reset-yes' || a === 'practice' || a === 'retry' || a === 'original') {
     close()
@@ -401,13 +427,13 @@ function playAction(a: string) {
     if (a === 'retry')
       message(
         mode === 'pair'
-          ? '이번에는 가로와 세로를 바꿔요. 다른 가운데 수를 찾으세요.'
-          : '다른 가운데 수로 도전해 보세요.',
+          ? '이번에는 가로와 세로를 바꿔요. 다른 길도 찾아볼까요?'
+          : '다른 가운데로 새 길을 찾아볼까요?',
       )
   }
   if (a === 'next') {
     const next = list[Number(mission.id)]
-    go(next ? 'play/' + mode + '/' + next.id : 'activity')
+    go(Number(mission.id) % size === 0 ? 'activity' : next ? 'play/' + mode + '/' + next.id : 'activity')
   }
   if (a === 'compare') {
     stage = (stage + 1) % 3
@@ -533,8 +559,23 @@ function handle(a: string) {
   }
   if (options.crossing && !['skip', 'map', 'home', 'exit', 'sound'].includes(a)) return
   if (options.demo && demoAction(a, options.demo)) return
-  if (a === 'journal') {
-    modal('모험 수첩 · ' + modeNames[mode], journal(store.data.recordsByMode[mode]), 'big')
+  if (a === 'worlds') {
+    go('worlds/' + mode)
+    return
+  }
+  if (a.startsWith('world-')) {
+    go('map/' + mode + '/' + a.slice(6))
+    return
+  }
+  if (a === 'journal' || a.startsWith('album-')) {
+    const w = a === 'journal' ? world : Number(a.slice(6))
+    const records = store.data.recordsByMode[mode]
+    modal(
+      '모험 수첩 · ' + modeNames[mode],
+      album(records, w) + journal(records, w),
+      'big album',
+      a === 'journal' ? 'close' : a,
+    )
     return
   }
   if (a === 'home' || a === 'exit') {
@@ -542,11 +583,11 @@ function handle(a: string) {
     return
   }
   if (a === 'map') {
-    go('map/' + mode)
+    go(screen === 'activity' ? 'worlds/' + mode : 'map/' + mode + '/' + (world + 1))
     return
   }
   if (a === 'pair' || a === 'solo') {
-    go('map/' + a)
+    go('worlds/' + a)
     return
   }
   if (a === 'teacher') {
@@ -674,7 +715,7 @@ function handle(a: string) {
   if (a === 'help') {
     modal(
       '놀이 방법',
-      `<p>숫자를 한 번, 옮길 칸을 한 번 눌러요. 숫자를 끌어서 놓아도 돼요. 놓인 숫자끼리 바꾸거나 받침대로 돌려보낼 수도 있어요.</p><p>가로는 왼쪽에서 오른쪽으로, 세로는 위에서 아래로 읽어요. 가운데 수는 두 줄 모두에 써요.</p><p>두 규칙을 맞춘 다음 ‘다리 확인’을 눌러요. 깃발 미션에서는 다른 가운데로 한 번 더 풀어 보세요.</p><p>짝과 함께라면 가로와 세로를 하나씩 맡고 가운데는 의논해요.</p>${btn('close', '알겠어요', 'honey')}`,
+      `<p>숫자를 한 번, 옮길 칸을 한 번 눌러요. 숫자를 끌어서 놓아도 돼요. 놓인 숫자끼리 바꾸거나 받침대로 돌려보낼 수도 있어요.</p><p>가로는 왼쪽에서 오른쪽으로, 세로는 위에서 아래로 읽어요. 가운데 수는 두 줄 모두에 써요.</p><p>두 규칙을 맞춘 다음 ‘다리 확인’을 눌러요. 깃발 미션에서는 다른 가운데로 한 번 더 풀어 보세요.</p><p>짝과 함께라면 가로와 세로를 하나씩 맡고 가운데는 의논해요.</p><p>세계 지도에서 원하는 곳으로 떠나요. 미리 놓인 숫자도 자물쇠가 없으면 옮길 수 있어요. 한 곳에서 다리 12개를 이으면 새 친구를 만나요.</p>${btn('close', '알겠어요', 'honey')}`,
     )
     return
   }
@@ -715,8 +756,9 @@ async function load() {
       return r.json()
     }
     const [data, teaching] = await Promise.all([read(missionsUrl), read(notesUrl)])
-    list = validate(data, teaching)
-    notes = teaching
+    const game = campaign(data, teaching)
+    list = game.list
+    notes = game.notes
   } catch {
     main.innerHTML = `<div class="loading">미션을 열지 못했어요<br>${btn('reload', '다시 시도', 'honey')}</div>`
     main.querySelector('button')!.onclick = () => void load()

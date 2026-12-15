@@ -7,6 +7,7 @@ export async function mainPath(browser, url) {
   await snap('start')
   await audit('홈')
   await click('pair')
+  await click('world-1')
   await snap('map')
   await audit('지도')
   await layout('지도')
@@ -143,6 +144,7 @@ export async function mainPath(browser, url) {
   assert.deepEqual((await record()).first, a)
   await click('home')
   await click('solo')
+  await click('world-1')
   await click('open-04')
   await place(2, 0)
   assert.equal((await record('04', 'solo')).board[0], 2)
@@ -185,6 +187,7 @@ export async function campaign(browser, url) {
   const { page, load, click, record, snap, content, solve, layout } = g
   await load()
   await click('pair')
+  await click('world-1')
   for (const m of data) {
     await click('open-' + m.id)
     await layout(m.id, true)

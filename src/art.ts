@@ -1,3 +1,8 @@
+import lake from './paint/lake.webp'
+import canyon from './paint/canyon.webp'
+import snow from './paint/snow.webp'
+import cave from './paint/cave.webp'
+import pets from './paint/friends.webp'
 import forest from '../sudari-spec/art/forest.png'
 import otter from '../sudari-spec/art/otter.png'
 const glyphs: Record<string, string> = {
@@ -48,7 +53,14 @@ const riverLight = `<div class="ambience" aria-hidden="true"><i class="waterfall
   .join(
     '',
   )}${[0, 1].map((i) => `<svg class="leaf l${i}" viewBox="0 0 30 30"><path d="M4 25Q1 5 27 3Q28 27 4 25" fill="${i ? '#ffdc40' : '#b6ed43'}" stroke="#65941a"/><path d="M0 29L21 10" stroke="#6d8c1e" stroke-width="2"/></svg>`).join('')}</div>`
-export const backdrop = `<img class="forest" alt="" src="${forest}" draggable="false" fetchpriority="high">${riverLight}`
+export const landscapes = [forest, lake, canyon, snow, cave]
+export const backdrop = (world = 0) =>
+  `<img class="forest" alt="" src="${landscapes[world]}" draggable="false" fetchpriority="high">${riverLight}`
+export function animal(i: number) {
+  const left = [0, 382, 756, 1278, 1732][i]
+  const width = [420, 360, 520, 454, 440][i]
+  return `<svg class="animal pet-${i}" aria-hidden="true" width="${width}" height="648" viewBox="0 0 ${width} 648" preserveAspectRatio="xMidYMax meet"><svg width="${width}" height="648" overflow="hidden"><image href="${pets}" x="${-left}" width="2172" height="724"/></svg></svg>`
+}
 export const friend = `<div class="otter" aria-hidden="true"><img src="${otter}" alt="" draggable="false"><span hidden>${icon('paw')}</span></div>`
 export const flag = `<svg class="pole" viewBox="0 0 165 243" aria-hidden="true">
 <defs><linearGradient id="pole"><stop stop-color="#623115"/><stop offset=".24" stop-color="#b06524"/><stop offset=".55" stop-color="#ffc66c"/><stop offset=".8" stop-color="#8f450f"/><stop offset="1" stop-color="#562808"/></linearGradient>

@@ -1,6 +1,6 @@
 import type { Board, Mission } from './rules.ts'
 export const positions = ['왼쪽', '가운데', '오른쪽', '위', '아래']
-export const initial = (m: Mission): Board => [null, m.lockedCenter, null, null, null]
+export const initial = (m: Mission): Board => m.start?.slice() ?? [null, m.lockedCenter, null, null, null]
 export const available = (m: Mission, b: Board) => m.tiles.filter((n) => !b.includes(n)).sort((a, b) => a - b)
 export type Editing = { board: Board; undo: Board[]; checked: boolean }
 

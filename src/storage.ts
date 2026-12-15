@@ -31,6 +31,7 @@ export function validRecord(m: Mission, p: Progress) {
     p.id !== m.id ||
     (p.turn !== undefined && p.turn !== 1 && p.turn !== 2) ||
     !validBoard(m, p.board) ||
+    (p.source !== undefined && (!m.previous || !isWinningBoard({ ...m, vertical: m.previous }, p.source))) ||
     !Array.isArray(p.undo) ||
     p.undo.length > 50 ||
     p.undo.some((b) => !validBoard(m, b)) ||
@@ -132,7 +133,17 @@ export class StudentStore {
     const d = this.data
     d.activeMode = mode
     d.lastMissionByMode[mode] = m.id
-    return (d.recordsByMode[mode][m.id] ??= fresh(m))
+    const records = d.recordsByMode[mode]
+    if (records[m.id]) return records[m.id]
+    const p = fresh(m)
+    if (m.previous) {
+      const preceding = records[String(Number(m.id) - 1).padStart(2, '0')]?.first
+      if (preceding && isWinningBoard({ ...m, vertical: m.previous }, preceding)) {
+        p.source = preceding.slice()
+        p.board = preceding.slice()
+      }
+    }
+    return (records[m.id] = p)
   }
   save() {
     if (this.badRoot || this.blocked) return false

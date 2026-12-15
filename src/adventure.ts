@@ -1,6 +1,6 @@
 import type { Progress } from './progress.ts'
 import { totals } from './progress.ts'
-export const regions = ['햇살 여울', '구구단 숲길', '폭포 전망대']
+import { recordsIn, worlds, size } from './catalog.ts'
 const motifs = [
   '<path fill="#65c93d" d="M50 76Q48 42 19 39Q20 64 50 64Q46 33 81 25Q81 58 54 55L54 76Z"/><path d="M32 49L49 63M70 39L53 54" fill="none"/>',
   '<g fill="#ffbd26" stroke="#a05104"><circle cx="50" cy="50" r="17"/><path d="M50 17V25M74 26L68 32M83 50H75M74 74L68 68M50 83V75M26 74L32 68M17 50H25M26 26L32 32" stroke-width="7"/></g>',
@@ -12,18 +12,22 @@ const motifs = [
 export function crest(i: number) {
   return `<svg class="crest" aria-hidden="true" viewBox="0 0 100 110" stroke="#624110" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M26 71L16 105 34 99 43 108 51 76 61 108 69 99 86 105 75 69Z" fill="#ea5533"/><circle cx="50" cy="49" r="45" fill="#ffbf3e"/><circle cx="50" cy="48" r="39" fill="#ffed9d" stroke="#fffad3"/><circle cx="50" cy="49" r="34" fill="${['#f6ffe3', '#fff8da', '#dcffe2', '#dcf8ff', '#fff9c1', '#fff1ce'][i]}" stroke="#cd8422" stroke-width="2"/>${motifs[i]}</svg>`
 }
-export function badges(records: Record<string, Progress>) {
-  const { bridges, flags } = totals(records)
+export function badges(records: Record<string, Progress>, world = 0) {
+  const { bridges, flags } = totals(recordsIn(records, world))
+  const { zones: regions, name, flags: goal } = worlds[world]
   const zones = regions.map(
     (_, i) =>
-      Array.from({ length: 4 }, (_, j) => records[String(i * 4 + j + 1).padStart(2, '0')]?.first).filter(
-        Boolean,
-      ).length,
+      Array.from(
+        { length: 4 },
+        (_, j) => records[String(world * size + i * 4 + j + 1).padStart(2, '0')]?.first,
+      ).filter(Boolean).length,
   )
-  const names = ['새싹 탐험가', '햇살 배지', '숲속 배지', '폭포 배지', '황금 다리 배지', '수다리 탐험대장']
+  const names = world
+    ? ['첫발 배지', ...regions.map((r) => r + ' 배지'), name + ' 배지', name + ' 탐험대장']
+    : ['새싹 탐험가', '햇살 배지', '숲속 배지', '폭포 배지', '황금 다리 배지', '수다리 탐험대장']
   const counts = [Math.min(1, bridges), ...zones, bridges, flags]
-  const limits = [1, 4, 4, 4, 12, 9]
-  const labels = ['첫 다리 완성', ...regions, '숲길 완주', '깃발 수집']
+  const limits = [1, 4, 4, 4, size, goal]
+  const labels = ['첫 다리 완성', ...regions, world ? name + ' 완주' : '숲길 완주', '깃발 수집']
   return names.map((name, i) => ({
     name,
     mark: crest(i),
@@ -32,8 +36,8 @@ export function badges(records: Record<string, Progress>) {
     note: `${labels[i]} · ${counts[i]}/${limits[i]}`,
   }))
 }
-export function journal(records: Record<string, Progress>) {
-  const all = badges(records)
+export function journal(records: Record<string, Progress>, world = 0) {
+  const all = badges(records, world)
   return `<p>모은 배지　${all.filter((b) => b.done).length} / 6</p><div class="badges">${all.map((b) => `<section class="${b.done ? 'earned' : 'waiting'}">${b.mark}<h3>${b.name}</h3><p>${b.done ? '✓ 획득 · ' : ''}${b.note}</p></section>`).join('')}</div>`
 }
 

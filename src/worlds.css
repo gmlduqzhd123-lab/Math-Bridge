@@ -1,0 +1,1031 @@
+/* One hand-painted map per orientation. Pins follow the islands in the artwork. */
+.atlas {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: max(540px, 100dvh);
+  background: #0997ae;
+  overflow: hidden;
+  font-size: clamp(17px, 2.45vmin, 33px);
+}
+.atlas picture,
+.atlas picture img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.atlas .nav {
+  position: absolute;
+  top: max(1.6%, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 95%;
+  max-width: 1600px;
+  z-index: 2;
+}
+.atlas h1 {
+  font-size: clamp(30px, 5.4vmin, 68px);
+  color: #fff9df;
+  text-shadow: 0 4px #032c37;
+  -webkit-text-stroke: 0.17em #003943;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0.08em 1px #002e3d88);
+}
+.isle {
+  --ink: #065337;
+  --rim: #6aa843;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.23em;
+  transform: translate(-50%, -50%);
+  border: 3px solid var(--rim);
+  outline: 2px solid #523215;
+  padding: 0.25em 0.8em 0.42em;
+  border-radius: 1.2em;
+  min-width: min(22%, 13em);
+  font-size: 1em;
+  color: #3e260e;
+  background: linear-gradient(#fffde0, #ffe9a5);
+  box-shadow:
+    inset 0 0 0 3px #fff8dc,
+    0 6px 0 #93521c,
+    0 10px 7px #052c3377;
+}
+.isle:focus-visible {
+  outline: 5px solid #3c0a9b;
+  outline-offset: 4px;
+}
+.isle-title,
+.isle-stats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  white-space: nowrap;
+}
+.isle-title {
+  font-size: 1.22em;
+  color: var(--ink);
+}
+.isle-title b {
+  font: 900 0.78em/1.5 Nunito;
+  width: 1.5em;
+  background: var(--ink);
+  border-radius: 1em;
+  color: white;
+}
+.isle-stats {
+  font-size: max(15px, 0.83em);
+}
+.isle-stats strong {
+  color: var(--ink);
+  padding-left: 0.38em;
+  border-left: 2px solid #e4b878;
+}
+.island-0 {
+  left: 16%;
+  top: 39%;
+}
+.island-1 {
+  left: 50%;
+  top: 39%;
+  --ink: #8e2752;
+  --rim: #e88ca7;
+}
+.island-2 {
+  left: 84%;
+  top: 39%;
+  --ink: #963812;
+  --rim: #f07932;
+}
+.island-3 {
+  left: 70%;
+  top: 80%;
+  --ink: #105682;
+  --rim: #75cbee;
+}
+.island-4 {
+  left: 28%;
+  top: 80%;
+  --ink: #5c2586;
+  --rim: #b782e9;
+}
+.isle.here {
+  box-shadow:
+    inset 0 0 0 3px white,
+    0 6px 0 #9c5622,
+    0 0 0 7px #fff756,
+    0 10px 8px #063b48aa;
+}
+.isle .explorer,
+.isle .animal {
+  position: absolute;
+  left: -9%;
+  bottom: 85%;
+  width: 5.2em;
+  height: 5.2em;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 1px #59381296);
+}
+.isle .animal {
+  left: auto;
+  right: -6%;
+  width: 4em;
+  height: 4.2em;
+  bottom: 92%;
+}
+.animal {
+  overflow: hidden;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 1px #46271366);
+}
+.pet-0 {
+  clip-path: polygon(0 0, 100% 0, 100% 37%, 90% 62%, 90% 100%, 0 100%);
+}
+.pet-1 {
+  clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%, 0 52%);
+}
+.isle.reached {
+  background: linear-gradient(165deg, #fffec2, #b6faa3);
+  border-color: #f8c228;
+}
+.atlas footer {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  bottom: max(2.7%, env(safe-area-inset-bottom));
+  gap: 1em;
+}
+.voyage {
+  display: flex;
+  align-items: center;
+  gap: 0.43em;
+  background: #003e46f5;
+  border: 2px solid #fff6c2;
+  box-shadow: 0 4px 2px #00353780;
+  padding: 0.48em 1.1em;
+  border-radius: 2em;
+  color: #fffce9;
+  white-space: nowrap;
+}
+.voyage i {
+  height: 1.08em;
+  width: 2px;
+  background: #7bbaac;
+  margin: 0 0.25em;
+}
+.voyage .icon {
+  font-size: 1.15em;
+}
+.atlas footer button {
+  font-size: 0.92em;
+}
+.map-tip .animal {
+  width: 2.1em;
+  height: 2.1em;
+  vertical-align: middle;
+  margin-right: 0.35em;
+}
+.map-world .nav h1 {
+  font-size: clamp(23px, 4.8vmin, 58px);
+}
+.map-world .trail .zone h2 {
+  gap: 0.24em;
+}
+.map-world .trail .zone h2 .crest {
+  max-width: 25%;
+}
+.map-world .map-summary > .stats {
+  order: 1;
+}
+.map-world .map-summary span {
+  order: 0;
+}
+.map-world .map-summary [data-act='journal'] {
+  order: 2;
+}
+.postcards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.38em;
+  padding: 0.25em 0 0.64em;
+}
+.postcard {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #004c4a;
+  color: white;
+  border-radius: 0.7em;
+  padding: 0;
+  border: 3px solid #fff2bb;
+  box-shadow: 0 2px 3px #582f1466;
+}
+.postcard img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.8;
+  object-fit: cover;
+  opacity: 0.72;
+  filter: saturate(0.48);
+}
+.postcard .animal {
+  height: 71%;
+  width: 67%;
+  top: 0;
+  position: absolute;
+  left: 15%;
+}
+.postcard.souvenir img {
+  filter: none;
+  opacity: 1;
+}
+.postcard[aria-pressed='true'] {
+  outline: 3px solid #91410f;
+  background: #6a3109;
+  border-color: #ffbc17;
+}
+.postcard span {
+  display: block;
+  font-size: max(15px, 0.77em);
+  padding: 0.2em 0.13em;
+}
+.album p {
+  margin: 0.08em auto;
+}
+.album-note {
+  color: #873719;
+  font-size: 0.88em;
+}
+.album .badges {
+  margin-top: 0.45em;
+}
+.album .badges .crest {
+  width: clamp(54px, 8vmin, 105px);
+}
+.album .badges h3 {
+  font-size: 0.92em;
+}
+.album .badges section {
+  padding: 0.3em 0.15em;
+}
+.album .badges p {
+  font-size: max(15px, 0.72em);
+}
+.reunion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  font-size: 1.12em;
+  color: #79340d;
+}
+.reunion small {
+  display: block;
+  color: #145237;
+}
+.reunion .animal {
+  width: 3.5em;
+  height: 3.5em;
+}
+.leftover b {
+  display: inline-block;
+  padding: 0.08em 0.46em;
+  background: #035350;
+  color: white;
+  border-radius: 10px;
+}
+.before-line,
+.leftover {
+  font-size: 0.92em;
+  color: #79340d;
+}
+@media (max-aspect-ratio: 9/10) {
+  .atlas {
+    height: max(655px, 100dvh);
+  }
+  .atlas .nav h1 {
+    font-size: clamp(25px, 6vw, 46px);
+  }
+  .isle {
+    width: 42%;
+    font-size: clamp(16px, 3.8vw, 28px);
+    padding: 0.23em 0 0.31em;
+    gap: 0.18em;
+  }
+  .isle-title {
+    font-size: 1.06em;
+    gap: 0.23em;
+  }
+  .isle-stats {
+    font-size: max(14px, 0.82em);
+    gap: 0.25em;
+  }
+  .isle .explorer {
+    width: 4em;
+    height: 4em;
+    left: -5%;
+  }
+  .isle .animal {
+    width: 3.4em;
+    height: 3.4em;
+  }
+  .island-0 {
+    left: 24.5%;
+    top: 29%;
+  }
+  .island-1 {
+    left: 75%;
+    top: 29%;
+  }
+  .island-2 {
+    left: 75%;
+    top: 55%;
+  }
+  .island-3 {
+    left: 24.5%;
+    top: 55%;
+  }
+  .island-4 {
+    left: 50%;
+    top: 83%;
+  }
+  .atlas footer {
+    gap: 0.42em;
+    bottom: max(1.8%, env(safe-area-inset-bottom));
+  }
+  .atlas footer button,
+  .voyage {
+    font-size: max(14px, 0.8em);
+    padding: 0.4em 0.55em;
+  }
+  .voyage {
+    gap: 0.24em;
+  }
+  .voyage .pair,
+  .voyage .solo {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .map-world .nav button,
+  .atlas .nav button {
+    padding: 0.25em 0.52em;
+    font-size: 16px;
+  }
+  .map-world .nav button .icon,
+  .atlas .nav button .icon {
+    display: none;
+  }
+  .map-world .map-summary span,
+  .map-world .map-summary > .stats {
+    order: 2;
+  }
+  .map-world .map-summary [data-act='journal'] {
+    order: 0;
+  }
+  .map-world .map-summary button {
+    padding: 0.32em 0.9em;
+    min-width: 39%;
+  }
+  .postcards {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .postcard {
+    border-width: 1px;
+    border-radius: 8px;
+  }
+  .postcard img {
+    aspect-ratio: 1.05;
+  }
+  .postcard .animal {
+    height: 53%;
+  }
+  .postcard span {
+    font-size: 13px;
+    min-height: 2.5em;
+    white-space: normal;
+    display: grid;
+    align-content: center;
+  }
+  .album.big {
+    width: 97vw;
+    padding: 1em 0.42em;
+  }
+  .album.big h2 {
+    padding-bottom: 0.7em;
+    font-size: 1.07em;
+  }
+  .album .badges h3 {
+    font-size: 17px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .atlas {
+    height: max(350px, 100dvh);
+    font-size: 15px;
+  }
+  .atlas .nav h1 {
+    font-size: 27px;
+  }
+  .atlas .nav button {
+    font-size: 16px;
+  }
+  .atlas footer {
+    bottom: 2%;
+  }
+  .voyage {
+    font-size: 14px;
+    gap: 0.3em;
+  }
+  .atlas footer button {
+    position: absolute;
+    bottom: 0;
+    right: 1%;
+  }
+  .isle {
+    padding: 0.2em 0.48em 0.26em;
+    gap: 0.1em;
+  }
+  .isle .explorer {
+    width: 3.4em;
+    height: 3.4em;
+  }
+  .isle .animal {
+    width: 2.9em;
+    height: 2.9em;
+  }
+  .island-3,
+  .island-4 {
+    top: 76%;
+  }
+}
+
+[data-theme='lake'] {
+  --paint: url('./paint/lake.webp');
+  --accent: #fff1fb;
+  --a: #b42469;
+  --b: #8c1557;
+  --effect: #ffbad3;
+}
+[data-theme='canyon'] {
+  --paint: url('./paint/canyon.webp');
+  --accent: #fff4d1;
+  --a: #ac4819;
+  --b: #652513;
+  --effect: #ff8733;
+}
+[data-theme='snow'] {
+  --paint: url('./paint/snow.webp');
+  --accent: #e9faff;
+  --a: #2877bf;
+  --b: #1e4f93;
+  --effect: white;
+}
+[data-theme='cave'] {
+  --paint: url('./paint/cave.webp');
+  --accent: #fcf4ff;
+  --a: #7553b9;
+  --b: #442378;
+  --effect: #fff393;
+}
+[data-theme]:not([data-theme='forest']) .scene:not(.no-forest):before {
+  background-image: var(--paint);
+}
+[data-theme]:not([data-theme='forest']) .scene .sign {
+  background: linear-gradient(180deg, var(--a), var(--b));
+  color: var(--accent);
+  box-shadow:
+    inset 0 3px 0 #fff7,
+    inset 0 0 0 3px #ffc863,
+    0 0.13em #47210f,
+    0 6px 9px #32160899;
+}
+[data-theme='lake'] .leaf path:first-child,
+[data-theme='canyon'] .leaf path:first-child {
+  fill: var(--effect);
+  stroke: #d25130;
+}
+[data-theme='snow'] .leaf,
+[data-theme='cave'] .leaf {
+  width: 1cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--effect);
+  filter: drop-shadow(0 0 5px white);
+}
+[data-theme='snow'] .leaf path,
+[data-theme='cave'] .leaf path,
+[data-theme='cave'] .waterfall {
+  display: none;
+}
+[data-theme='snow'] .leaf {
+  animation-duration: 8s;
+}
+[data-theme='cave'] .glint {
+  background: #ffed79;
+}
+[data-theme='lake'] div.bridge i:nth-child(2n),
+[data-theme='cave'] div.bridge i:nth-child(2n),
+[data-theme='snow'] div.bridge i:nth-child(2n) {
+  display: none;
+}
+[data-theme='lake'] div.bridge i {
+  border-radius: 55% 40% 47% 58%;
+  background:
+    repeating-conic-gradient(from -5deg, #def77880 0deg 3deg, transparent 5deg 48deg),
+    radial-gradient(#419e42, #a6d936);
+  border: 2px solid #317327;
+  box-shadow:
+    inset 0 0.4cqh 0 #e6ff91,
+    0 0.9cqh #277c39,
+    0 1.3cqh #0c502e;
+  rotate: var(--tilt);
+}
+[data-theme='lake'] div.bridge i:before,
+[data-theme='lake'] div.bridge i:after,
+[data-theme='lake'] div.bridge b,
+[data-theme='snow'] div.bridge b,
+[data-theme='cave'] div.bridge b {
+  display: none;
+}
+[data-theme='canyon'] div.bridge i {
+  background:
+    var(--grain) center/100%,
+    linear-gradient(110deg, #9b4419, #e98030 40%, #ce5617);
+  border-color: #6f2e13;
+}
+[data-theme='canyon'] div.bridge b {
+  height: 230%;
+  top: -110%;
+}
+[data-theme='canyon'] div.bridge:before {
+  content: '';
+  position: absolute;
+  inset: -105% 0 108%;
+  border: solid #712d10;
+  border-width: 0 0 0.6cqh;
+  border-radius: 0 0 50% 50%;
+  box-shadow: 0 0.3cqh #eca664;
+  background: repeating-linear-gradient(90deg, #6d3312 0 3px, #ffd38a 3px 5px, transparent 5px 9%);
+  mask-image: radial-gradient(ellipse at 50% 0, transparent 62%, black 65%);
+}
+[data-theme='snow'] div.bridge i,
+[data-theme='cave'] div.bridge i {
+  background: linear-gradient(
+    132deg,
+    #fcffff 0 18%,
+    #bef9ff 20% 35%,
+    #fff9 36% 42%,
+    #8edffa 43% 65%,
+    #e5fcff 67% 78%,
+    #acd4fb
+  );
+  border: 2px solid #57a1ce;
+  box-shadow:
+    inset 1px 0.5cqh 0 #fffe,
+    0 1.1cqh #499bda,
+    0 1.4cqh #26679a;
+  border-radius: 24%;
+  transform: rotate(var(--tilt));
+}
+[data-theme='cave'] div.bridge i {
+  border-color: #723ec0;
+  background: linear-gradient(
+    145deg,
+    #ffffff,
+    #c6e6ff 15%,
+    #af70fc 18% 38%,
+    #dfb1ff 40% 60%,
+    #b789ff 62%,
+    #6a3bb8
+  );
+  box-shadow:
+    inset 1px 0.5cqh #efeaff,
+    0 1.1cqh #7133b9,
+    0 1.4cqh #341362,
+    0 0 16px #50eeff;
+}
+[data-theme='snow'] div.bridge i:before,
+[data-theme='snow'] div.bridge i:after,
+[data-theme='cave'] div.bridge i:before,
+[data-theme='cave'] div.bridge i:after {
+  display: none;
+}
+.scene.finale div.bridge,
+.scene.flourishing div.bridge {
+  filter: drop-shadow(0 0 5px #fff367) drop-shadow(0 5px 2px #003b5288);
+}
+.scene.finale .sign {
+  outline: 3px solid #fff573;
+  outline-offset: -4px;
+}
+.wildlife,
+.wildlife > * {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.wildlife {
+  inset: 0;
+}
+.sprouts {
+  width: 10%;
+  bottom: 23%;
+  right: 1%;
+}
+.butterfly {
+  width: 3.7%;
+  left: 21%;
+  top: 30%;
+  animation: flutter 5s ease-in-out infinite;
+  animation-delay: var(--ambient);
+}
+.birds {
+  width: 6%;
+  right: 23%;
+  top: 20%;
+  filter: drop-shadow(0 2px 2px #257890);
+  animation: soar 9s ease-in-out infinite;
+  animation-delay: var(--ambient);
+}
+@keyframes flutter {
+  35% {
+    translate: -1cqw 2cqh;
+    rotate: 20deg;
+  }
+  70% {
+    translate: 1cqw -2cqh;
+    rotate: -20deg;
+  }
+}
+@keyframes soar {
+  50% {
+    translate: 4cqw 1cqh;
+  }
+}
+.bunting {
+  width: 22%;
+  top: 16%;
+  right: -2%;
+  border-top: 0.35cqh solid #643619;
+  display: flex;
+  gap: 0.6cqw;
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 2px 1px #744917);
+}
+.bunting i {
+  width: 2.5cqw;
+  aspect-ratio: 0.85;
+  clip-path: polygon(0 0, 100% 0, 55% 100%);
+  background: #ffdd39;
+}
+.bunting i:nth-child(3n) {
+  background: #0ce5c7;
+}
+.bunting i:nth-child(3n + 2) {
+  background: #ff654a;
+}
+.companion {
+  display: flex;
+  justify-content: center;
+  width: min(10cqw, 14cqh);
+  height: min(12cqw, 16cqh);
+  right: 14%;
+  bottom: calc(100% - var(--mid) - 6cqh);
+  z-index: 4;
+}
+.companion .animal {
+  height: 100%;
+  width: auto;
+}
+.meet .companion {
+  animation: join-friend 1.55s 0.9s ease-in-out both;
+}
+.meet.arrived .puppet {
+  scale: -1 1;
+}
+@keyframes join-friend {
+  0% {
+    right: 85%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  20%,
+  40%,
+  60%,
+  80% {
+    translate: 0 -4cqh;
+  }
+  30%,
+  50%,
+  70%,
+  90% {
+    translate: 0 0;
+  }
+  100% {
+    right: 19%;
+    opacity: 1;
+  }
+}
+.meet .companion .animal {
+  scale: -1 1;
+}
+.scene .chat {
+  text-wrap: balance;
+  position: absolute;
+  left: 2%;
+  top: 20.8%;
+  width: max-content;
+  max-width: 23%;
+  border: 2px solid #a45e21;
+  background: #fffae5;
+  box-shadow:
+    inset 0 0 0 3px white,
+    0 3px 0 #653708,
+    0 6px 7px #4f270844;
+  border-radius: 20px;
+  padding: 0.54em 0.75em;
+  color: #153a31;
+  text-align: center;
+  font-size: clamp(16px, 2.12cqh, 27px);
+  z-index: 4;
+  pointer-events: none;
+  line-height: 1.16;
+}
+.scene .chat:after {
+  position: absolute;
+  content: '';
+  left: 29%;
+  bottom: -0.52em;
+  background: #fffae5;
+  transform: rotate(45deg);
+  width: 0.86em;
+  height: 0.86em;
+  border: solid #884716;
+  border-width: 0 2px 2px 0;
+}
+.scene:has(.chat) .otter {
+  max-width: 26cqh;
+  bottom: 40%;
+}
+.scene:has(.chat) .butterfly {
+  display: none;
+}
+.arrived .celebrate i {
+  background: var(--effect, #c1f9ff);
+}
+[data-theme='lake'] .celebrate i,
+[data-theme='canyon'] .celebrate i {
+  clip-path: none;
+  border-radius: 75% 10% 75% 10%;
+  background: var(--effect);
+}
+[data-theme='lake'] .celebrate i:nth-child(odd) {
+  background: #ff669e;
+}
+[data-theme='canyon'] .celebrate i:nth-child(odd) {
+  background: #dc461b;
+}
+[data-theme='forest'] .celebrate i {
+  clip-path: none;
+  border-radius: 5% 70% 70% 70%;
+  box-shadow: inset 2px 1px white;
+  border: 1px solid #4dc5dd;
+}
+[data-theme='snow'] .celebrate i {
+  background: white;
+  filter: drop-shadow(0 0 2px #0978e0);
+}
+[data-theme='cave'] .celebrate i {
+  background: #ffe360;
+  filter: drop-shadow(0 0 3px white);
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  .scene .chat {
+    display: none;
+  }
+  .scene:has(.chat) .otter {
+    bottom: calc(100% - var(--mid) + 0.55 * var(--side));
+  }
+  .bunting {
+    width: 24%;
+    right: -3%;
+    top: 20%;
+  }
+  .birds {
+    top: 25%;
+    right: 22%;
+  }
+  .sprouts {
+    bottom: 33%;
+  }
+  .companion {
+    height: min(12cqw, 9cqh);
+    bottom: calc(100% - var(--mid) + 0.55 * var(--side));
+    width: 14%;
+    right: 19%;
+  }
+  .butterfly {
+    top: 24%;
+    left: 26%;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 551px) {
+  .scene .chat {
+    display: block;
+    top: 19%;
+    left: 1.5%;
+    max-width: 25%;
+    font-size: 15px;
+    padding: 0.3em 0.5em;
+  }
+  .scene:has(.chat) .otter {
+    bottom: 35%;
+    left: 5%;
+    max-width: 23cqh;
+  }
+  .scene:has(.feedback) .chat {
+    display: none;
+  }
+  .bunting {
+    top: 19%;
+  }
+  .sprouts {
+    bottom: 24%;
+  }
+  .companion {
+    bottom: 44%;
+  }
+}
+/* Keep the role chips and the longest pair of rules clear of both controls. */
+@media (min-width: 761px) and (min-height: 541px) and (aspect-ratio > 6/5) {
+  .field:not(.large) .scene:has(.long, .extended) .brand {
+    width: min(18.4cqh, 17cqw);
+  }
+  .field:not(.large) .scene:has(.long, .extended) .top-actions {
+    --orb: max(48px, 8.3cqh);
+    top: 1%;
+  }
+}
+@media (min-height: 541px) and (max-aspect-ratio: 6/5) {
+  .scene .rule.long {
+    text-wrap: balance;
+    font-size: clamp(15px, 3.85cqw, 2.82cqh);
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .scene .sign.wide {
+    font-size: clamp(14px, 2.05cqw, 19px);
+    text-wrap: balance;
+  }
+}
+[data-theme='canyon'] .celebrate i {
+  border-radius: 0;
+  clip-path: polygon(
+    50% 0,
+    62% 27%,
+    81% 18%,
+    75% 47%,
+    100% 40%,
+    88% 66%,
+    97% 73%,
+    54% 83%,
+    54% 100%,
+    46% 100%,
+    46% 83%,
+    3% 73%,
+    12% 66%,
+    0 40%,
+    25% 47%,
+    19% 18%,
+    38% 27%
+  );
+}
+[data-theme='snow'] .celebrate i {
+  clip-path: polygon(
+    46% 0,
+    54% 0,
+    56% 38%,
+    89% 19%,
+    95% 29%,
+    61% 50%,
+    95% 71%,
+    89% 81%,
+    56% 62%,
+    54% 100%,
+    46% 100%,
+    44% 62%,
+    11% 81%,
+    5% 71%,
+    39% 50%,
+    5% 29%,
+    11% 19%,
+    44% 38%
+  );
+}
+.task-note {
+  display: none;
+}
+@media (min-height: 541px) and (max-aspect-ratio: 6/5), (min-height: 541px) and (max-width: 760px) {
+  .task-note {
+    display: block;
+    color: #883514;
+  }
+  .task-note br {
+    display: none;
+  }
+}
+/* On completion, light the bridge painted on each map. */
+.lights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.beacon {
+  position: absolute;
+  translate: -50% -50%;
+  width: 12%;
+  height: 6%;
+  background: radial-gradient(ellipse, #ffe65eb0, transparent 72%);
+  mix-blend-mode: screen;
+}
+.beacon:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffffee;
+  clip-path: polygon(50% 0, 53% 40%, 67% 50%, 53% 60%, 50% 100%, 47% 60%, 33% 50%, 47% 40%);
+}
+.light-0 {
+  left: 33%;
+  top: 28.6%;
+}
+.light-1 {
+  left: 67%;
+  top: 28.6%;
+}
+.light-2 {
+  left: 89%;
+  top: 49%;
+}
+.light-3 {
+  left: 49%;
+  top: 70%;
+}
+.light-4 {
+  left: 31%;
+  top: 62%;
+}
+@media (max-aspect-ratio: 9/10) {
+  .beacon {
+    height: 3%;
+    width: 16%;
+  }
+  .light-0 {
+    left: 50%;
+    top: 22.5%;
+  }
+  .light-1 {
+    left: 86%;
+    top: 35%;
+  }
+  .light-2 {
+    left: 50%;
+    top: 49%;
+  }
+  .light-3 {
+    left: 21%;
+    top: 62%;
+  }
+  .light-4 {
+    left: 50%;
+    top: 70%;
+  }
+}
+@media (max-width: 360px) {
+  .scene .thinking:has(.task-note) {
+    line-height: 1.15;
+    padding: 0.24em;
+  }
+  .scene .task-note {
+    text-wrap: balance;
+  }
+  .atlas footer button,
+  .voyage {
+    padding-inline: 0.33em;
+  }
+  .isle-stats {
+    letter-spacing: -0.035em;
+  }
+}

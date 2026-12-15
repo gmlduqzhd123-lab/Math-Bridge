@@ -1,5 +1,5 @@
-import type { Mission, Board, Axis, Solution } from './rules.ts'
-import { solveCenter } from './rules.ts'
+import type { Mission, Board, Axis } from './rules.ts'
+import { exampleBoard } from './rules.ts'
 import { fresh, type Progress } from './progress.ts'
 import { initial } from './board.ts'
 import { btn } from './controls.ts'
@@ -18,9 +18,8 @@ export function newDemo(m: Mission): Demo {
   return { active: 0, boards: [fresh(m), fresh(m)], notes: [[], []], focus: null, reveal: 0, writing: null }
 }
 export function revealBoard(m: Mission, demo: Demo): Board {
-  const solution =
-    m.id === '04' ? [3, 4, 5, 2, 6] : (m.tiles.map((c) => solveCenter(m, c)).find(Boolean) as Solution)
-  const board = initial(m)
+  const solution = exampleBoard(m)
+  const board = initial({ ...m, start: undefined })
   for (const i of [1, 3, 4, 0, 2].filter((i) => board[i] === null).slice(0, demo.reveal))
     board[i] = solution[i]
   return board
@@ -89,7 +88,7 @@ const responses: Record<string, string> = {
   '12': '가장 작은 2를 곱해도 24가 되어 타일에 없어요.',
 }
 export function prompts(m: Mission) {
-  return `<p>${m.question}</p><details><summary>예상 반응 보기</summary><p>${responses[m.id]}</p></details><p class="tool-label">이어 묻기</p><p>어떤 숫자를 먼저 정했나요? 그 수가 다른 줄에도 필요한지 어떻게 확인했나요?</p>`
+  return `<p>${m.question}</p><details><summary>예상 반응 보기</summary><p>${m.response ?? responses[m.id]}</p></details><p class="tool-label">이어 묻기</p><p>어떤 숫자를 먼저 정했나요? 그 수가 다른 줄에도 필요한지 어떻게 확인했나요?</p>`
 }
 
 // Keep only normalized coordinates in the teacher's current in-memory session.

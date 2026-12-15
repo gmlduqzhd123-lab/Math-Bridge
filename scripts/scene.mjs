@@ -25,6 +25,7 @@ try {
   }
   const size = (width, height) => page.setViewportSize({ width, height })
   await tap('pair')
+  await tap('world-1')
   await tap('open-11')
   for (const [v, i] of [
     [2, 0],

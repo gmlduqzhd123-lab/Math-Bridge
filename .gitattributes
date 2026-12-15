@@ -1,3 +1,5 @@
 * text=auto eol=lf
 sudari-spec/** -text
 *.png binary
+*.webp binary
+*.jpg binary

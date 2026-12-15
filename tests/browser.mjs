@@ -1,3 +1,4 @@
+import { tour, extension, headers } from './worlds.mjs'
 import { interaction, teaching } from './upgrade.mjs'
 import { devices, keyboard, recovery, fallback, interrupted } from './edge.mjs'
 import { chromium, webkit } from 'playwright'
@@ -19,6 +20,9 @@ try {
     teaching,
     mainPath,
     campaign,
+    extension,
+    tour,
+    headers,
   ].filter((task) => process.argv.length < 3 || process.argv.includes(task.name))) {
     try {
       await task(browser, url)
@@ -32,6 +36,7 @@ try {
     console.log('WebKit', wb.version())
     try {
       await devices(wb, url, 'webkit')
+      await extension(wb, url, 'webkit')
     } finally {
       await wb.close()
     }

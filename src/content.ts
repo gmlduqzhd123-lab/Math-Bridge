@@ -46,6 +46,19 @@ export function validate(data: { version: number; missions: Mission[] }, notes: 
   })
 }
 export const axisLabel = (a: Axis) => (a === 'horizontal' ? '가로' : '세로')
+export const operator = (rule: string) => ({ A: '+', M: '×', X: '−', Q: '÷' })[rule] ?? ''
+export function arithmetic(rule: string, a: number, b: number): string {
+  switch (rule) {
+    case 'A':
+      return String(a + b)
+    case 'M':
+      return String(a * b)
+    case 'X':
+      return String(a - b).replace('-', '−')
+    default:
+      return a % b ? `${Math.floor(a / b)} 나머지 ${a % b}` : String(a / b)
+  }
+}
 export function label(rule: string, vertical: boolean) {
   const n = rule.slice(1)
   switch (rule[0]) {
@@ -53,15 +66,16 @@ export function label(rule: string, vertical: boolean) {
       return '합 ' + n
     case 'D':
       return n + '씩 증가'
+    case 'G':
+      return '두 배씩 증가'
+    case 'R':
+      return n + '씩 감소'
+    case 'F':
+      return '모두 ' + n + '의 약수'
     case 'B':
       return '모두 ' + n + '의 배수'
     default:
-      return (
-        (vertical ? '위' : '왼쪽') +
-        (rule === 'M' ? ' × ' : ' + ') +
-        '가운데 = ' +
-        (vertical ? '아래' : '오른쪽')
-      )
+      return (vertical ? '위' : '왼쪽') + ` ${operator(rule)} ` + '가운데 = ' + (vertical ? '아래' : '오른쪽')
   }
 }
 export function equation(rule: string, [a, b, c]: number[]) {
@@ -69,14 +83,18 @@ export function equation(rule: string, [a, b, c]: number[]) {
   switch (rule[0]) {
     case 'S':
       return `${a} + ${b} + ${c} = ${a + b + c}`
+    case 'G':
+      return `${a} × 2 = ${b}, ${b} × 2 = ${c}`
+    case 'F':
+      return [a, b, c].map((x) => `${n} ÷ ${x} = ${n / x}`).join(', ')
+    case 'R':
+      return `${a} − ${b} = ${n}, ${b} − ${c} = ${n}`
     case 'D':
       return `${b} − ${a} = ${b - a}, ${c} − ${b} = ${c - b}`
     case 'B':
       return [a, b, c].map((x) => `${x} ÷ ${n} = ${x / n}`).join(', ')
-    case 'A':
-      return `${a} + ${b} = ${c}`
     default:
-      return `${a} × ${b} = ${c}`
+      return `${a} ${operator(rule)} ${b} = ${c}`
   }
 }
 export function hint2(m: Mission, p: Progress, t: Teaching) {
@@ -98,6 +116,18 @@ function clue(rule: string, [a, b, c]: number[]) {
   switch (rule[0]) {
     case 'S':
       return `합은 ${a + b + c}예요. 목표보다 얼마나 ${a + b + c > n ? '큰' : '작은'}가요?`
+    case 'R':
+      return a - b === n
+        ? `${b}에서 ${c}로 갈 때도 ${n}만큼 작아지나요?`
+        : `${a} − ${n}의 값과 가운데 수를 비교해 봐요.`
+    case 'G':
+      return a * 2 === b
+        ? `${b}의 두 배를 마지막 수와 비교해 봐요.`
+        : `${a}의 두 배와 가운데 수를 비교해 봐요.`
+    case 'F':
+      return `${n} ÷ ${[a, b, c].find((x) => n % x)}의 나머지를 확인해 보세요.`
+    case 'Q':
+      return `거꾸로 ${c} × ${b}의 값과 첫 수를 비교해 봐요.`
     case 'D':
       return b - a === n
         ? `${a}에서 ${b}로는 ${n} 커져요. ${b}에서 ${c}로는 어떻게 달라지나요?`
@@ -105,7 +135,7 @@ function clue(rule: string, [a, b, c]: number[]) {
     case 'B':
       return `${[a, b, c].find((x) => x % n)} ÷ ${n}의 나머지는 얼마인가요?`
     default:
-      return `${a} ${rule === 'M' ? '×' : '+'} ${b}의 값과 마지막 수(${c})를 비교해 보세요.`
+      return `${a} ${operator(rule)} ${b}의 값과 마지막 수(${c})를 비교해 보세요.`
   }
 }
 export function evaluate(m: Mission, board: Solution) {

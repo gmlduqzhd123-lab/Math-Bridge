@@ -1,3 +1,4 @@
+import { gear } from './habitat.ts'
 import fur from '../sudari-spec/art/otter.png'
 
 // The original painting is 1254 × 1254. Each joint has its own pivot and an
@@ -12,9 +13,9 @@ const parts = {
 }
 const piece = (k: keyof typeof parts) =>
   `<g class="joint-${k}"><use href="#coat" clip-path="url(#cut-${k})"/></g>`
-export function puppet() {
+export function puppet(world = 0) {
   return `<svg class="puppet" aria-hidden="true" viewBox="0 0 1254 1254">
- <defs>
+ <defs><radialGradient id="aura"><stop stop-color="#fff68b" stop-opacity=".89"/><stop offset="1" stop-color="#fff985" stop-opacity="0"/></radialGradient>
  <image id="coat" href="${fur}" width="1254" height="1254"/>
  ${Object.entries(parts)
    .map(([id, d]) => `<clipPath id="cut-${id}"><path d="${d}"/></clipPath>`)
@@ -30,6 +31,6 @@ export function puppet() {
  <path d="M600 296Q623 254 669 274M880 227Q898 188 934 208" fill="none" stroke="#3b1709" stroke-width="15" stroke-linecap="round"/>
  </g>
  <g class="thinking-face"><path d="M737 317Q833 314 884 263L898 335 876 425 811 465 758 420Z" fill="#ffdfa9"/><path d="M779 364Q802 347 829 352" stroke="#51220b" stroke-linecap="round" stroke-width="13" fill="none"/></g>
- </g></g>${piece('near')}
+ ${world < 3 ? gear(world) : ''}</g>${world >= 3 ? gear(world) : ''}</g>${piece('near')}
  </svg>`
 }
