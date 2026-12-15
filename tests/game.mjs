@@ -1,3 +1,5 @@
+import { variations } from '../src/journey.ts'
+import { exampleBoard } from '../src/rules.ts'
 import assert from 'node:assert/strict'
 import { setup, a, b, c, data, sizes, checkExport } from './support.mjs'
 export async function mainPath(browser, url) {
@@ -13,17 +15,24 @@ export async function mainPath(browser, url) {
   await layout('지도')
   await page.reload()
   await click('open-01')
+  await click('menu')
+  await click('difficulty-2')
+  await click('close')
   await click('slot-1')
   assert.match(await content(), /고정된/)
   await click('tile-2')
   await click('slot-1')
   assert.deepEqual((await record('01')).board, [null, 3, null, null, null])
+  await click('menu')
+  await click('difficulty-1')
+  await click('close')
   await click('map')
   await click('open-04')
   assert.equal(await page.locator('.selected').count(), 0)
   await click('slot-1')
-  assert.match(await content(), /먼저 옮길/)
-  await place(4, 1)
+  assert.equal(await page.locator('.cell.aimed.pos1').count(), 1)
+  await click('tile-4')
+  assert.equal((await record()).board[1], 4)
   await click('slot-1')
   await click('slot-2')
   await click('slot-2')
@@ -219,17 +228,16 @@ export async function campaign(browser, url) {
   await snap('journal')
   await g.audit('모험 수첩')
   await click('close')
-  for (const [id, values] of [
-    ['06', [6, 2, 12, 1, 3]],
-    ['09', [8, 4, 12, 3, 5]],
-    ['11', [2, 12, 4, 3, 6]],
-  ]) {
+  for (const id of ['06', '09', '11']) {
+    const m = data.find((m) => m.id === id)
     const stats = await record(id)
     await click('open-' + id)
     await click('practice')
     await click('hint')
     await click('close')
-    await solve(values)
+    const variant = variations(m)[(await record(id)).variant]
+    assert.notDeepEqual(variant.tiles, m.tiles)
+    await solve(exampleBoard(variant))
     assert.match(await content(), /다시 다리를 이었어요/)
     const after = await record(id)
     for (const key of ['first', 'second', 'checks', 'maxHint']) assert.deepEqual(after[key], stats[key])

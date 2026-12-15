@@ -1,3 +1,4 @@
+import { journey } from './journey.mjs'
 import { tour, extension, headers } from './worlds.mjs'
 import { interaction, teaching } from './upgrade.mjs'
 import { devices, keyboard, recovery, fallback, interrupted } from './edge.mjs'
@@ -21,6 +22,7 @@ try {
     mainPath,
     campaign,
     extension,
+    journey,
     tour,
     headers,
   ].filter((task) => process.argv.length < 3 || process.argv.includes(task.name))) {
@@ -37,6 +39,7 @@ try {
     try {
       await devices(wb, url, 'webkit')
       await extension(wb, url, 'webkit')
+      await journey(wb, url, 'webkit')
     } finally {
       await wb.close()
     }

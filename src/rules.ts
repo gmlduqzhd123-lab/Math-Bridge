@@ -90,7 +90,7 @@ export function solveCenter(m: Mission, center: number): Solution | undefined {
 }
 // Prefer examples that preserve the given tiles or demonstrate the intended single swap.
 export function exampleBoard(m: Mission): Solution {
-  if (m.id === '04') return [3, 4, 5, 2, 6]
+  if (m.id === '04' && isWinningBoard(m, [3, 4, 5, 2, 6])) return [3, 4, 5, 2, 6]
   if (m.start && m.challenge === 'restore') {
     for (let i = 0; i < 4; i++)
       for (let j = i + 1; j < 5; j++) {

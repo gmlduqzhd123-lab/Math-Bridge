@@ -21,7 +21,11 @@ try {
       .locator('[data-act="' + act + '"]')
       .first()
       .tap()
+  // Wait for each new scene before reloading or changing the responsive image source.
+  const loaded = (selector) =>
+    p.waitForFunction((sel) => document.querySelector(sel)?.naturalWidth > 0, selector)
   await tap('pair')
+  await loaded('.atlas picture img')
   await p.reload()
   await p.waitForSelector('.atlas picture')
   await p.waitForLoadState('networkidle')
@@ -37,6 +41,7 @@ try {
   await tap('close')
   await tap('map')
   await tap('worlds')
+  await loaded('.atlas picture img')
   await p.setViewportSize({ width: 390, height: 844 })
   await p.waitForLoadState('networkidle')
   await p.waitForFunction(() =>
@@ -51,6 +56,7 @@ try {
   await tap('close')
   await tap('world-5')
   await tap('open-60')
+  await loaded('.scene .forest')
   await p.reload()
   await p.waitForSelector('.board')
   await p.waitForLoadState('networkidle')

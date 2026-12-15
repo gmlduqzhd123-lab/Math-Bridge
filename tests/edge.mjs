@@ -4,7 +4,11 @@ export async function devices(browser, url, engine = 'chromium') {
   const g = await setup(browser, url, true, true)
   const { page, size, load, snap, layout, click, place, record, content, solve } = g
   await load()
-  assert.deepEqual(await page.locator('.modes button').allTextContents(), ['혼자 하기', '짝과 도전', '교사 시연'])
+  assert.deepEqual(await page.locator('.modes button').allTextContents(), [
+    '혼자 하기',
+    '짝과 도전',
+    '교사 시연',
+  ])
   assert.equal(await page.locator('.modes .primary').getAttribute('data-act'), 'solo')
   for (const [w, h] of sizes.slice(3)) {
     await size(w, h)
@@ -126,6 +130,9 @@ export async function keyboard(browser, url) {
     await press('tile-' + v, 'Space')
     await press('slot-' + i)
   }
+  await press('settings')
+  await press('difficulty-2')
+  await page.keyboard.press('Escape')
   await press('sound')
   await press('solo')
   assert.match(await page.locator('.voyage').innerText(), /혼자 하기/)
@@ -178,7 +185,7 @@ export async function recovery(browser, url) {
   await g.click('solo')
   await g.click('world-1')
   await g.click('open-01')
-  await g.place(2, 3)
+  await g.place(4, 4)
   await g.click('home')
   await g.click('pair')
   await g.click('world-1')
@@ -196,7 +203,8 @@ export async function recovery(browser, url) {
   assert.equal((await g.record('01', 'solo')).board[1], 2)
   await g.click('close')
   await g.click('practice')
-  await g.place(2, 0)
+  const t = Number(await g.page.locator('.rack .tile').first().innerText())
+  await g.place(t, 0)
   assert.equal((await g.record('01', 'solo')).board[1], 2)
   await g.click('problem')
   await g.click('repair-solo-0')

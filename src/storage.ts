@@ -1,3 +1,4 @@
+import { playingMission, prepareStart, variations, type Difficulty } from './journey.ts'
 import { fresh, editing, type Progress, type Mode } from './progress.ts'
 import { validBoard, isWinningBoard, type Mission } from './rules.ts'
 export const key = 'sudari:forest:v1'
@@ -7,7 +8,8 @@ interface Save {
   schemaVersion: 1
   contentVersion: 1
   activeMode: Mode
-  settings: { sound: boolean; reduced: boolean; aid: number; alternate: boolean }
+  companions: PerMode<number | null>
+  settings: { difficulty: Difficulty; sound: boolean; reduced: boolean; aid: number; alternate: boolean }
   lastMissionByMode: PerMode<string | null>
   recordsByMode: PerMode<Record<string, Progress>>
 }
@@ -15,7 +17,8 @@ const blank = (reduced = false): Save => ({
   schemaVersion: 1,
   contentVersion: 1,
   activeMode: 'pair',
-  settings: { sound: false, reduced, aid: 0, alternate: false },
+  companions: { pair: null, solo: null },
+  settings: { difficulty: 1, sound: false, reduced, aid: 0, alternate: false },
   lastMissionByMode: { pair: null, solo: null },
   recordsByMode: { pair: {}, solo: {} },
 })
@@ -28,13 +31,20 @@ function same(a: unknown, b: unknown) {
 export function validRecord(m: Mission, p: Progress) {
   if (
     !object(p) ||
+    (p.intro !== undefined && (![1, 2, 3].includes(p.intro) || p.intro !== Number(m.id))) ||
+    (p.variant !== undefined &&
+      (!Number.isInteger(p.variant) || p.variant < 0 || p.variant >= variations(m).length))
+  )
+    return false
+  const active = playingMission(m, p)
+  if (
     p.id !== m.id ||
     (p.turn !== undefined && p.turn !== 1 && p.turn !== 2) ||
-    !validBoard(m, p.board) ||
+    !validBoard(active, p.board) ||
     (p.source !== undefined && (!m.previous || !isWinningBoard({ ...m, vertical: m.previous }, p.source))) ||
     !Array.isArray(p.undo) ||
     p.undo.length > 50 ||
-    p.undo.some((b) => !validBoard(m, b)) ||
+    p.undo.some((b) => !validBoard(active, b)) ||
     !Number.isSafeInteger(p.checks) ||
     p.checks < 0 ||
     ![p.hintStep, p.maxHint].every((h) => [0, 1, 2].includes(h)) ||
@@ -52,7 +62,7 @@ export function validRecord(m: Mission, p: Progress) {
     p.checked &&
     (!editing(p) ||
       p.board.includes(null) ||
-      (isWinningBoard(m, p.board) && !(p.phase === 'retry' && p.first?.[1] === p.board[1])))
+      (isWinningBoard(active, p.board) && !(p.phase === 'retry' && p.first?.[1] === p.board[1])))
   )
     return false
   if (p.phase === 'play') return !p.first && !p.second && !p.explained
@@ -67,7 +77,7 @@ export function validRecord(m: Mission, p: Progress) {
     case 'practice':
       return true
     case 'practiceResult':
-      return isWinningBoard(m, p.board)
+      return isWinningBoard(active, p.board)
     default:
       return false
   }
@@ -105,12 +115,15 @@ export class StudentStore {
         throw Error()
       this.data.activeMode = d.activeMode
       this.data.settings = {
+        difficulty: [0, 1, 2].includes(d.settings.difficulty) ? d.settings.difficulty : 1,
         sound: d.settings.sound,
         reduced: d.settings.reduced,
         aid: [0, 1, 2].includes(d.settings.aid) ? d.settings.aid : 0,
         alternate: d.settings.alternate === true,
       }
       for (const mode of modes) {
+        const pal = d.companions?.[mode]
+        if (Number.isInteger(pal) && pal !== null && pal >= 0 && pal < 5) this.data.companions[mode] = pal
         const records = d.recordsByMode[mode]
         if (!object(records)) throw Error()
         for (const [id, p] of Object.entries(records)) {
@@ -143,6 +156,10 @@ export class StudentStore {
         p.board = preceding.slice()
       }
     }
+    if (m.id === '01' && !Object.keys(records).length) p.intro = 1
+    if (m.id === '02' && records['01']?.first) p.intro = 2
+    if (m.id === '03' && records['02']?.first) p.intro = 3
+    prepareStart(m, p, d.settings.difficulty)
     return (records[m.id] = p)
   }
   save() {

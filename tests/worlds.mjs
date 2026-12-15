@@ -1,3 +1,4 @@
+import { bonusFor } from '../src/journey.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { campaign, worlds, worldOf, firstId, size, flagCount } from '../src/catalog.ts'
@@ -32,6 +33,7 @@ export async function tour(browser, url) {
       const id = m.id
       await click('open-' + id)
       await layout('미션 ' + id, true)
+      if (i > 0) assert.equal(await page.locator('.buddy.friend-' + (i - 1)).count(), 1)
       if (m.previous) {
         const prev = await record(String(Number(id) - 1))
         assert.deepEqual((await record(id)).board, prev.first)
@@ -75,11 +77,25 @@ export async function tour(browser, url) {
         await page.waitForSelector('.meet.arrived .companion')
         await page.waitForTimeout(900)
         await snap('friends-crossing')
+        const buddy = await page.locator('.buddy').boundingBox()
+        const guest = await page.locator('.companion').boundingBox()
+        assert(buddy.x >= guest.x + guest.width || buddy.y >= guest.y + guest.height, '동행과 새 친구가 겹침')
         await page.waitForSelector('.result')
       }
       const p = await record(id)
       assert(p.first, id)
       assert.equal(p.checks, 1)
+      assert.equal(await page.locator('.high-five').count(), 1)
+      assert.equal(await page.locator('.bonus-card').count(), Number(Number(id) % 4 === 0), id)
+      if (Number(id) % 4 === 0) {
+        const task = bonusFor(Number(id) / 4 - 1)
+        assert.match(await content(), new RegExp(task.title))
+        await layout('보너스 ' + id)
+        if (id === '12') await snap('golden-mistake')
+        await click('bonus-' + task.answer)
+        assert.equal(await page.locator('.bonus-win').count(), 1)
+        assert.deepEqual(await record(id), p)
+      }
       if (m.challenge === 'spare') assert.match(await content(), /남은 숫자/)
       if (m.previous) assert.match(await content(), /처음 세로/)
       if (Number(id) % size === 0) {
@@ -109,6 +125,16 @@ export async function tour(browser, url) {
     await click('worlds')
     assert.equal(await page.locator('.isle.reached').count(), i + 1)
     assert.equal(await page.locator('.beacon').count(), i + 1)
+    if (i < 4) {
+      await click('journal')
+      await click('album-' + i)
+      await click('buddy-' + i)
+      assert.equal(await el('buddy-' + i).getAttribute('aria-pressed'), 'true')
+      await click('close')
+      await page.reload()
+      await page.waitForSelector('.atlas')
+      assert.equal((await g.state()).companions.pair, i)
+    }
   }
   await snap('atlas-complete')
   await audit('세계 완주')
@@ -121,11 +147,16 @@ export async function tour(browser, url) {
     assert.equal(await page.locator('.postcard.souvenir').count(), 5)
     assert.match(await page.locator('.album-note').innerText(), new RegExp(worlds[i].animal))
   }
+  await click('buddy-4')
+  assert.equal((await g.state()).companions.pair, 4)
   await snap('complete-album')
   await audit('모험 앨범')
   await resize(360, 800)
   await snap('album-phone')
   await layout('앨범 360')
+  await click('buddy-4')
+  assert.equal((await g.state()).companions.pair, null)
+  assert.equal((await g.state()).companions.solo, null)
   await click('close')
   await snap('atlas-complete-phone')
   for (const [w, h] of [
@@ -148,7 +179,9 @@ export async function tour(browser, url) {
   assert.match(await content(), /0\/60/)
   assert.equal(await page.locator('.isle.reached').count(), 0)
   await g.close()
-  console.log('PASS 다섯 월드 60/60, 깃발 44/44, 친구 5, 배지 30, 앨범·모드 격리·내보내기')
+  console.log(
+    'PASS 다섯 월드 60/60, 깃발 44/44, 친구 5, 동행·교체·해제, 보너스 15/15, 하이파이브, 배지 30, 앨범·모드 격리·내보내기',
+  )
 }
 export async function extension(browser, url, engine = 'chromium') {
   const g = await setup(browser, url, true, true)

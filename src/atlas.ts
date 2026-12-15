@@ -1,3 +1,4 @@
+import { invite } from './party.ts'
 import panorama from './paint/atlas.webp'
 import portrait from './paint/portrait.webp'
 import otter from '../sudari-spec/art/otter.png'
@@ -35,7 +36,7 @@ export function atlas(store: StudentStore, mode: Mode) {
  <nav aria-label="여행할 월드">${islands}</nav>
  <footer><div class="voyage">${icon(mode)} ${modeNames[mode]}<i></i>${icon('bridge')} ${all.bridges}/${size * worlds.length} <i></i>${icon('flag')} ${all.flags}/${flagCount}</div>${last ? btn('resume-' + mode + '-' + last, '이어하기 · ' + last + icon('right'), 'honey') : ''}</footer></section>`
 }
-export function album(records: Record<string, Progress>, selected: number) {
+export function album(records: Record<string, Progress>, selected: number, buddy: number | null) {
   const tabs = worlds
     .map((w, i) => {
       const { bridges } = totals(recordsIn(records, i))
@@ -51,5 +52,5 @@ export function album(records: Record<string, Progress>, selected: number) {
   const { bridges, flags } = totals(recordsIn(records, selected)),
     w = worlds[selected]
   return `<div class="postcards" aria-label="월드별 모험 앨범" role="group">${tabs}</div><p class="album-title">${w.name}　다리 ${bridges}/${size} · 깃발 ${flags}/${w.flags}</p>
- <div class="album-note">${bridges === size ? w.animal + '와 함께한 풍경을 간직했어요!' : w.animal + ' 만나기까지 다리 ' + (size - bridges) + '개'}</div>`
+ <div class="album-note">${bridges === size ? invite(selected, buddy) : w.animal + ' 만나기까지 다리 ' + (size - bridges) + '개'}</div>`
 }

@@ -1,3 +1,5 @@
+import type { Bonus } from './journey.ts'
+import { stories, bonusCard, highFive } from './party.ts'
 import {
   worlds,
   recordsIn,
@@ -81,6 +83,7 @@ export function mapView(s: StudentStore, list: Mission[], mode: Mode, index: num
   return world(
     `<header class="nav">${homeBtn}<h1>${name}</h1>${activityBtn}</header>
  <div class="map-summary">${btn('worlds', icon('map') + '세계 지도', 'teal')}<span>${icon(mode)} ${modeNames[mode]}</span>${stats(records, index)}${btn('journal', icon('book') + '모험 수첩', 'honey')}</div>
+ <p class="map-tip">${animal(index)}${met ? worlds[index].animal + '와 모험 성공! 수첩에서 친구를 골라요.' : stories[index][0]}</p>
  <div class="trail"><svg class="pathway" aria-hidden="true" fill="none"></svg>${zones
    .map((name, i) => {
      const range = list.slice(4 * i, 4 * i + 4)
@@ -116,7 +119,7 @@ export function mapView(s: StudentStore, list: Mission[], mode: Mode, index: num
   </section>`
    })
    .join('')}</div>
- <p class="map-tip">${met ? animal(index) + worlds[index].animal + '도 함께 모험해요!' : mode === 'pair' ? '한 명은 가로, 한 명은 세로를 맡아요. 가운데는 함께 의논해요.' : '건너고 싶은 다리를 골라 보세요.'}</p>`,
+`,
     'map-world',
     false,
     index,
@@ -149,6 +152,7 @@ export function result(
   teacher: boolean,
   counts: ReturnType<typeof totals>,
   unlocked: ReturnType<typeof badges>,
+  bonus?: Bonus,
 ) {
   const compare = p.phase === 'compare'
   const practice = p.phase === 'practiceResult'
@@ -162,7 +166,7 @@ export function result(
         ? '다리를 이었어요!'
         : '첫 다리를 이었어요!'
   const index = worldOf(m.id)
-  const end = challengeOf(m) === 'final'
+  const end = Number(m.id) % size === 0
   const met = unlocked.some((b) => b.index === 4)
   const next = end ? '모험 기록 보기' : '다음 다리'
   const controls = teacher
@@ -172,19 +176,22 @@ export function result(
       btn('practice', '다시 시연')
     : mapBtn +
       (end || met ? btn('worlds', icon('map') + '세계 지도', 'teal') : '') +
-      btn('practice', '다시 연습') +
+      btn('practice', '다시 연습', 'cream', '다시 연습 · 새 숫자로') +
       (practice ? btn('original', p.second ? '두 풀이 보기' : '첫 풀이 보기') : '') +
       (m.allowNewCenter && !p.second ? btn('retry', '다른 가운데로', 'honey') : '') +
       btn('next', next + icon('right'), compare || !m.allowNewCenter || p.second ? 'honey' : 'teal')
   return world(
     `<article class="sheet result ${compare ? 'compare stage' + stage : ''}">
- <p class="kicker">${title(m)}${!teacher && counts.bridges === size ? ' · ' + worlds[index].name + ' 완주!' : ''}</p>
+ <p class="kicker">${practice && p.variant !== undefined ? '새 숫자 연습 · ' : ''}${title(m)}${!teacher && counts.bridges === size ? ' · ' + worlds[index].name + ' 완주!' : ''}</p>
  <h1>${icon(compare ? 'flag' : 'paw')} ${label}</h1>
- ${met ? `<div class="reunion">${animal(index)}<span>${worlds[index].animal}와 만났어요!<small>네 덕분에 다리를 건넜어!</small></span></div>` : ''}
+ ${!teacher && mode === 'pair' && !practice ? highFive : ''}
+ ${!teacher && !practice && !compare && p.checks >= 3 ? '<p class="persevere">포기하지 않고 해냈구나!</p>' : ''}
+ ${met ? `<div class="reunion">${animal(index)}<span>${worlds[index].animal}와 만났어요!<small>${stories[index][1]}</small></span></div>` : ''}
  ${!compare && m.challenge === 'spare' ? `<p class="leftover">남은 숫자　<b>${m.tiles.find((v) => !b.includes(v))}</b></p>` : ''}
  ${m.previous && !compare ? `<p class="before-line">처음 세로　${line((p.source ?? m.start) as Solution, 'vertical').join(' · ')}　→　지금 세로　${line(b, 'vertical').join(' · ')}</p>` : ''}
  ${unlocked.length ? `<div class="badge-banner">${unlocked.map((b) => btn('journal', b.mark + b.name + ' 획득', 'honey')).join('')}</div>` : ''}
  ${both ? `<div class="solutions">${[p.first!, p.second!].map((x, i) => `<section><h2>${i ? '두 번째' : '처음'} · 가운데 ${x[1]}</h2>${mini(x)}${proof(m, x)}</section>`).join('')}</div>` : `<div class="solution">${mini(b)}${proof(m, b)}</div>`}
+ ${bonus ? bonusCard(bonus) : ''}
  <div class="question">${both ? changes(m, p.first!, p.second!, stage) : ''}<p>${both && m.id === '04' ? both.ask : m.question}</p>
  ${both && stage > 0 ? `<p class="math">${m.id === '04' ? both.sides : `양옆　${p.first![0]}, ${p.first![2]} → ${b[0]}, ${b[2]}`}</p><p>${m.id === '04' ? both.answer : ''}</p>` : ''}
  ${both && stage === 2 ? `<p class="math">위아래　${p.first![3]}, ${p.first![4]} → ${b[3]}, ${b[4]}</p>` : ''}

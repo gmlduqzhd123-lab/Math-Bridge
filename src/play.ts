@@ -1,3 +1,4 @@
+import { trayFor, openings, retryTip, type Difficulty } from './journey.ts'
 import { challengeOf, worldOf, size } from './catalog.ts'
 import { brief, growth } from './habitat.ts'
 import { teacherBar, type Demo, revealBoard } from './teacher.ts'
@@ -14,6 +15,9 @@ export const soundBtn = (on: boolean) =>
 export interface PlayOptions {
   sound: boolean
   selected: number | null
+  destination: number | null
+  difficulty: Difficulty
+  buddy: number | null
   teacher: boolean
   demo?: Demo
   shade: number
@@ -40,7 +44,9 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
   const demo = o.demo
   const showing = demo && demo.reveal > 0
   const board = showing ? revealBoard(m, demo) : p.board
-  const tray = m.tiles.slice().sort((a, b) => a - b)
+  const tray = trayFor(m, p, !o.teacher && o.difficulty === 0)
+    .slice()
+    .sort((a, b) => a - b)
   const complete = !board.includes(null)
   const retry = p.phase === 'retry'
   const changeCenter = retry && board[1] === p.first?.[1]
@@ -57,6 +63,7 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
   const tipAxis = (m.hintAxes ?? hintAxis[m.id])[o.tipLevel - 1]
   const fresh = !retry && !p.undo.length && !p.checked
   const centerSet = o.placed && p.undo.length === 1 && board[1] !== null && p.undo[0][1] === null
+  const guided = p.intro && o.difficulty !== 2 && p.phase === 'play' && fresh
   const speech =
     !o.teacher &&
     !o.tip &&
@@ -65,19 +72,17 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
     !o.selected &&
     (!o.aid || fresh) &&
     p.phase !== 'practice'
-      ? report
-        ? report.every((r) => r.right)
-          ? '다른 가운데도 찾아볼까?'
-          : report.some((r) => r.right)
-            ? report[0].right
-              ? '가로가 이어졌어!'
-              : '세로가 이어졌어!'
-            : '조금만 더 생각해 보자!'
-        : fresh
-          ? brief(m)
-          : centerSet
-            ? '가운데는 두 길이 함께 써!'
-            : ''
+      ? o.destination !== null
+        ? '넣을 숫자를 골라 줘!'
+        : report
+          ? retryTip(m, p)
+          : guided
+            ? openings[p.intro! - 1]
+            : fresh && o.difficulty !== 2
+              ? brief(m)
+              : centerSet && o.difficulty !== 2
+                ? '가운데는 두 길이 함께 써!'
+                : ''
       : ''
   const reaction = o.tip
     ? 'helping'
@@ -90,15 +95,37 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
         : o.placed
           ? 'placed'
           : ''
-  const mascot = friend.replace(
+  const partial = report?.filter((r) => r.right).length === 1
+  const horizontal = board.slice(0, 3).every((v) => v !== null)
+  const vertical = [board[3], board[1], board[4]].every((v) => v !== null)
+  const built = [
+    board.some((v) => v !== null) ? 'roped' : '',
+    board[1] !== null ? 'middle-built' : '',
+    horizontal ? 'across-built' : '',
+    vertical ? 'down-built' : '',
+    complete ? 'built' : '',
+    partial ? 'halfway' : '',
+    o.pair ? 'paired' : '',
+    p.checks >= 2 && report ? 'encourage' : '',
+  ].join(' ')
+  const face = friend.replace(
     '</div>',
     puppet(world) +
       `<b class="mood">${o.tip ? icon('bulb') : reaction === 'ponder' ? '?' : reaction === 'wave-paw' ? '✓' : ''}</b><svg class="win-flag" viewBox="0 0 24 24">${icon('flag')}</svg></div>`,
   )
+  const mascot =
+    o.teacher || o.crossing || o.tip
+      ? face
+      : face
+          .replace(
+            '<div class="otter" aria-hidden="true">',
+            '<button type="button" class="otter" data-act="pet" aria-label="수달과 놀기">',
+          )
+          .replace(/<\/div>$/, '</button>')
   const tiles = board
     .map((value, i) => {
       const locked = i === 1 && m.lockedCenter !== null
-      const pressed = value !== null && o.selected === value
+      const pressed = value === null ? o.destination === i : o.selected === value
       const desc =
         positions[i] +
         (i === 1 && o.pair && !locked ? ', 함께' : '') +
@@ -130,7 +157,7 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
             .join('')
         : ''
       const focus = demo?.focus
-      const cls = `cell ${focus ? (belongs(focus) ? 'focus-line' : 'fade-line') : ''} ${mark} ${i === 1 && p.phase === 'retry' && value === p.first?.[1] ? 'change-center' : ''} pos${i} ${colors[i]} ${value === null ? 'vacant' : ''} ${pressed ? 'selected' : ''} ${(value ?? 0) > 9 ? 'double' : ''}`
+      const cls = `cell ${o.destination === i ? 'aimed' : ''} ${guided && value === null ? 'lesson' : ''} ${focus ? (belongs(focus) ? 'focus-line' : 'fade-line') : ''} ${mark} ${i === 1 && p.phase === 'retry' && value === p.first?.[1] ? 'change-center' : ''} pos${i} ${colors[i]} ${value === null ? 'vacant' : ''} ${pressed ? 'selected' : ''} ${(value ?? 0) > 9 ? 'double' : ''}`
       return (
         btn(
           'slot-' + i,
@@ -156,26 +183,26 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
     )
     .join('')
   const teacherTools = demo ? teacherBar(demo, o.large, m.lockedCenter !== null, o.crossing) : ''
-  return `${o.teacher ? teacherTools : ''}<section class="field shade-${o.shade} ${o.teacher ? 'demo' : ''} ${o.teacher && o.large ? 'large' : ''}"><div ${demo?.writing || showing ? 'inert' : ''} class="scene ${final ? 'finale' : ''} ${o.bridges >= 9 ? 'flourishing' : ''} ${o.reunion ? 'meet' : ''} ${o.zoneWin ? 'zone-win' : ''} ${reaction} ${p.phase === 'practiceResult' ? 'quick' : ''} ${p.phase === 'compare' ? 'flag-win' : ''} ${o.crossing ? 'crossing' : ''} ${o.arrived ? 'arrived' : ''}">
-  ${backdrop(world)}${growth(world, o.bridges, final, o.bridges === size)}${bridge}${flag}${mascot}
+  return `${o.teacher ? teacherTools : ''}<section class="field shade-${o.shade} ${o.teacher ? 'demo' : ''} ${o.teacher && o.large ? 'large' : ''}"><div ${demo?.writing || showing ? 'inert' : ''} class="scene ${built} ${final ? 'finale' : ''} ${o.bridges >= 9 ? 'flourishing' : ''} ${o.reunion ? 'meet' : ''} ${o.zoneWin ? 'zone-win' : ''} ${reaction} ${p.phase === 'practiceResult' ? 'quick' : ''} ${p.phase === 'compare' ? 'flag-win' : ''} ${o.crossing ? 'crossing' : ''} ${o.arrived ? 'arrived' : ''}">
+  ${backdrop(world)}${growth(world, o.bridges, final, o.bridges === size, o.buddy, o.reunion, o.teacher)}${bridge}${flag}${mascot}
   ${speech ? `<p class="chat">${speech}</p>` : ''}
   ${o.crossing ? `<div class="celebrate" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--angle:${i * 22.5}deg"></i>`).join('')}</div>` : ''}
   <header>${btn(o.teacher ? 'exit' : 'home', logo, 'brand', o.teacher ? '시연 종료하고 시작으로' : '시작 화면')}
   <h1 class="sign ${m.title.length >= 6 ? 'wide' : ''}"><i></i>${m.id} ${m.title}<i></i></h1>
   <div class="top-actions">${btn(o.teacher ? 'settings' : 'map', icon(o.teacher ? 'gear' : 'map'), 'orb', o.teacher ? '설정' : '모험 지도')}${soundBtn(o.sound)}</div></header>
   <div class="rules">${axes.map((axis) => `<div class="rule ${axis} ${report ? (report.find((r) => r.axis === axis)?.right ? 'ok' : 'again') : ''} ${'AMXQ'.includes(m[axis]) ? 'long' : 'BF'.includes(m[axis][0]) || m[axis] === 'G' ? 'extended' : ''}">${role(axis)}${o.crossing ? icon('check') : arrow(axis === 'vertical')}${axisLabel(axis)} ${label(m[axis], axis === 'vertical')}</div>`).join('')}</div>
-  ${!o.tip && !report && !o.message && !o.crossing ? thinking(m, board, o.aid, fresh && m.challenge && m.challenge !== 'build' ? speech : '') : ''}
+  ${!o.tip && !report && !o.message && !o.crossing ? thinking(m, board, o.aid, fresh && (guided || (m.challenge && m.challenge !== 'build')) ? speech : '') : ''}
   <div class="board" role="group" aria-label="숫자 다리" ${o.crossing ? 'inert' : ''}>${tiles}</div>
   ${retry ? btn('first-look', icon('flag') + `<span><strong>첫 가운데 ${p.first![1]}</strong><small>${changeCenter ? '<span class="extra">다른 가운데로 도전해요 · </span>' : ''}첫 풀이 보기</small></span>`, 'cream goal') : p.phase === 'practice' ? '<p class="retry-tag">다시 연습</p>' : ''}
   <div class="dock" ${o.crossing ? 'inert' : ''}>
     <div class="undo-stack">${btn('undo', icon('undo'), 'orb', '한 수 되돌리기', p.undo.length ? '' : 'disabled')}${btn(o.teacher ? 'help' : 'menu', icon(o.teacher ? 'book' : 'gear'), 'orb', o.teacher ? '놀이 방법' : '판 다시 놓기 및 설정')}</div>
-    <div class="rack" data-count="${tray.length}" role="group" aria-label="받침대">${inTray || '<p>모두 놓았어요</p>'}</div>
+    <div class="rack ${o.destination !== null ? 'waiting-number' : ''}" data-count="${tray.length}" role="group" aria-label="받침대">${inTray || '<p>모두 놓았어요</p>'}</div>
     <div class="act-stack">
     ${btn('hint', icon('bulb') + (p.hintStep === 2 ? '힌트 다시 보기' : '힌트'), (!complete ? 'honey' : 'teal') + (p.hintStep === 2 ? ' review-hint' : ''))}
     ${btn('check', icon(retry ? 'flag' : 'check') + checkLabel, complete && !changeCenter ? 'honey' : 'teal', checkLabel)}</div>
   </div>
   ${onBoard && !o.crossing ? btn('return', icon('down') + '받침대로', 'cream return') : ''}
-  ${!o.tip && !report && !o.message && !o.crossing && !o.aid ? `<p class="phone-brief">${o.selected !== null ? '옮길 칸을 눌러요.' : changeCenter ? '가운데 수를 바꾸고 두 길을 다시 이어요.' : complete ? speech || '두 규칙을 모두 맞췄나요?' : speech || '숫자를 누르거나 끌어서 놓아요.'}</p>` : ''}
+  ${!o.tip && !report && !o.message && !o.crossing && !o.aid ? `<p class="phone-brief">${o.destination !== null ? '넣을 숫자를 골라요.' : o.selected !== null ? '옮길 칸을 눌러요.' : changeCenter ? '가운데 수를 바꾸고 두 길을 다시 이어요.' : complete ? speech || '두 규칙을 모두 맞췄나요?' : speech || '숫자를 누르거나 끌어서 놓아요.'}</p>` : ''}
   ${o.message ? `<div class="toast">${o.message}</div>` : ''}
   ${report ? feedback(m, p, o.clueIndex) : ''}
   ${o.tip ? `<aside class="guide hint-bubble"><div class="bubble-inner"><header>${icon('bulb')} ${o.tipLevel}단계 힌트</header>${btn('close', icon('close'), 'plain close-guide', '힌트 닫기')}<p>${o.tip}</p><div class="guide-actions">${o.tipLevel === 1 ? btn('hint-next', '2단계 힌트', 'honey') : btn('hint-prev', '1단계 · 다시 보기', 'teal')}</div></div></aside>` : ''}
@@ -193,6 +220,7 @@ export function feedback(m: Mission, p: Progress, index: number) {
     })
     .join('')
   return `<aside class="feedback guide ${wrong.length === 2 ? 'two-clues' : ''}"><div class="checks">${status}</div>
+  ${wrong.length === 1 && p.checks >= 2 ? '<strong class="line-cheer">힌트로 남은 한 줄을 살펴볼까?</strong>' : ''}
   ${wrong.length ? `<p class="observation">${observation(m[wrong[index].axis], line(p.board as Solution, wrong[index].axis))}</p>` : ''}
   <p>${wrong.length ? axisLabel(wrong[index].axis) + ' · ' + wrong[index].clue : `두 규칙은 모두 맞아요. 이번에는 가운데 ${p.first![1]}를 다른 수로 바꿔 보세요.`}</p>
   ${btn('dismiss', icon('close'), 'plain', '단서 닫기')}</aside>`

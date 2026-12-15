@@ -4,6 +4,8 @@ export type Mode = 'pair' | 'solo'
 export type Phase = 'play' | 'firstResult' | 'retry' | 'compare' | 'practice' | 'practiceResult'
 export interface Progress extends Editing {
   turn?: 1 | 2
+  intro?: 1 | 2 | 3
+  variant?: number
   source?: Solution
   id: string
   phase: Phase
@@ -32,7 +34,8 @@ export function startAttempt(m: Mission, p: Progress, phase: 'play' | 'practice'
   if ((phase === 'practice' && !p.first) || (phase === 'play' && p.first)) return
   p.turn = phase === 'retry' ? 2 : 1
   p.phase = phase
-  p.board = phase === 'retry' ? p.first!.slice() : (p.source?.slice() ?? initial(m))
+  p.board =
+    phase === 'retry' ? p.first!.slice() : phase === 'play' && p.source ? p.source.slice() : initial(m)
   p.hintStep = 0
   p.undo = []
   p.checked = false

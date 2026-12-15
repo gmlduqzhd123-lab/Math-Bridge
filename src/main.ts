@@ -1,3 +1,15 @@
+import { greet } from './party.ts'
+import {
+  bonusFor,
+  type Bonus,
+  difficulties,
+  difficultyHelp,
+  practiceHints,
+  prepareStart,
+  playingMission,
+  variations,
+  type Difficulty,
+} from './journey.ts'
 import { bindInk, newDemo, prompts, teacherPanel, type Demo } from './teacher.ts'
 import { badges, journal, mountTrail } from './adventure.ts'
 import { aids, expression } from './learning.ts'
@@ -14,6 +26,7 @@ import notesUrl from '../sudari-spec/data/teaching.json?url'
 import { icon } from './art.ts'
 import { move, undoMove } from './board.ts'
 import './worlds.css'
+import './journey.css'
 import { worlds, worldOf, recordsIn, campaign, size } from './catalog.ts'
 import { atlas, album } from './atlas.ts'
 import { hint2, type Notes } from './content.ts'
@@ -57,14 +70,19 @@ let mode: Mode = 'pair',
   p: Progress
 let review: { m: Mission; p: Progress; mode: Mode } | null = null
 let world = 0
+let bonus: Bonus | undefined
 let stage = 0,
   opener = '',
   trigger = ''
 let cancelScene = () => {},
-  toastTimer = 0
+  toastTimer = 0,
+  nudgeTimer = 0
 const options: PlayOptions = {
   sound: false,
   selected: null,
+  destination: null,
+  difficulty: 1,
+  buddy: null,
   teacher: false,
   shade: 0,
   large: false,
@@ -137,7 +155,14 @@ function clearTransient() {
   cancelDrag()
   cancelScene()
   clearTimeout(toastTimer)
-  Object.assign(options, { selected: null, message: '', clueIndex: 0, crossing: false, arrived: false })
+  Object.assign(options, {
+    selected: null,
+    destination: null,
+    message: '',
+    clueIndex: 0,
+    crossing: false,
+    arrived: false,
+  })
   options.hideFeedback = false
   options.tip = ''
   options.placed = false
@@ -156,7 +181,15 @@ function draw(target?: string, goTop = false) {
   main.dataset.theme = worlds[world].theme
   options.sound = store.data.settings.sound
   options.pair = !options.teacher && mode === 'pair'
+  options.difficulty = options.teacher ? 1 : store.data.settings.difficulty
   options.aid = store.data.settings.aid
+  const buddy = store.data.companions[mode]
+  options.buddy =
+    !options.teacher &&
+    buddy !== null &&
+    totals(recordsIn(store.data.recordsByMode[mode], buddy)).bridges === size
+      ? buddy
+      : null
   options.alternate = store.data.settings.alternate
   document.body.classList.toggle('reduced', store.data.settings.reduced)
   let view = ''
@@ -165,7 +198,7 @@ function draw(target?: string, goTop = false) {
   else if (screen === 'map') view = mapView(store, list, mode, world)
   else if (screen === 'activity') view = activity(store, list)
   else if (editing(p) || options.crossing) view = play(mission, p, options)
-  else view = result(mission, p, mode, stage, options.teacher, localTotals, unlocked)
+  else view = result(mission, p, mode, stage, options.teacher, localTotals, unlocked, bonus)
   main.style.setProperty('--ambient', String(-performance.now() / 1000) + 's')
   main.innerHTML = view + problemBtn(store)
   if (options.placed && target?.startsWith('slot-'))
@@ -191,6 +224,46 @@ function draw(target?: string, goTop = false) {
   if (canvas && options.demo) detachInk = bindInk(canvas, options.demo)
   if (!dialog.open) focus(target)
   if (goTop) window.scrollTo(0, 0)
+  clearTimeout(nudgeTimer)
+  if (
+    screen === 'play' &&
+    !options.teacher &&
+    editing(p) &&
+    options.difficulty !== 2 &&
+    !options.tip &&
+    !options.message &&
+    !p.checked &&
+    options.selected === null &&
+    options.destination === null
+  ) {
+    nudgeTimer = window.setTimeout(() => {
+      if (dialog.open || document.hidden) return
+      const scene = main.querySelector('.scene')
+      if (!scene) return
+      const line = p.board.includes(null)
+        ? p.board[1] === null
+          ? '가운데 수부터 골라 볼까?'
+          : '빈칸을 누르고 숫자를 골라 봐!'
+        : '다리 확인으로 두 줄을 살펴봐!'
+      if (p.phase === 'play' && p.undo.length === 0 && (p.intro || mission.start)) return
+      let chat = scene.querySelector('.chat')
+      if (!chat) {
+        chat = document.createElement('p')
+        chat.className = 'chat'
+        scene.append(chat)
+      }
+      chat.textContent = line
+      const mobile = scene.querySelector('.phone-brief')
+      if (mobile) mobile.textContent = line
+      const aid = scene.querySelector('.thinking')
+      if (aid && !aid.querySelector('.task-note')) {
+        const note = document.createElement('span')
+        note.className = 'task-note'
+        note.textContent = line
+        aid.prepend(note)
+      }
+    }, 10000)
+  }
 }
 function message(text: string) {
   options.message = text
@@ -213,6 +286,7 @@ function message(text: string) {
   }, 3100)
 }
 function route() {
+  bonus = undefined
   unlocked = []
   const [view, who, id] = location.hash.slice(1).split('/')
   const prev = options.teacher
@@ -237,6 +311,7 @@ function route() {
       mission = current
       world = worldOf(mission.id)
       p = store.open(mission, mode)
+      mission = playingMission(current, p)
     }
     save()
   } else if (view === 'teacher' && current) {
@@ -305,13 +380,21 @@ function playAction(a: string) {
       message(`가운데 ${mission.lockedCenter}은 고정된 수예요.`)
       return
     }
+    if (options.destination !== null && value !== null) {
+      const to = options.destination
+      if (move(mission, p, value, to)) afterMove('slot-' + to)
+      return
+    }
     const selected = options.selected
     if (selected !== null && !tile && value !== selected) {
       if (move(mission, p, selected, index)) afterMove(index === null ? 'tile-' + selected : a)
       return
     }
     if (value === null) {
-      message('먼저 옮길 숫자를 골라요.')
+      options.message = ''
+      options.destination = options.destination === index ? null : index
+      draw(a)
+      say(options.destination === null ? '선택을 취소했어요.' : '놓을 숫자를 골라요.')
       return
     }
     options.message = ''
@@ -334,6 +417,7 @@ function playAction(a: string) {
     say(main.querySelector('.feedback p:last-of-type')!.textContent!)
   }
   if (a === 'check') {
+    options.destination = null
     options.tip = ''
     const records = store.data.recordsByMode[mode]
     const previous = badges(records, world)
@@ -352,6 +436,8 @@ function playAction(a: string) {
       return
     }
     unlocked = options.teacher ? [] : badges(records, world).filter((b, i) => b.done && !previous[i].done)
+    const zone = unlocked.find((b) => b.index >= 1 && b.index <= 3)
+    bonus = zone ? bonusFor(world * 3 + zone.index - 1) : undefined
     if (options.sound) tone(true)
     if (store.data.settings.reduced) {
       finish()
@@ -370,23 +456,18 @@ function playAction(a: string) {
     )
     return
   }
-  if (a === 'hint' || a === 'hint-next') {
-    const t = notes[mission.id]
-    hint(p)
-    persist()
-    const body = p.hintStep === 1 ? t.hint1 : hint2(mission, p, t)
-    options.tipLevel = p.hintStep === 1 ? 1 : 2
-    options.tip = body
+  if (a === 'hint' || a === 'hint-next' || a === 'hint-prev') {
+    const t =
+      p.phase === 'practice' && p.variant !== undefined ? practiceHints(mission, p) : notes[mission.id]
+    if (a !== 'hint-prev') {
+      hint(p)
+      persist()
+    }
+    options.tipLevel = a === 'hint-prev' || p.hintStep === 1 ? 1 : 2
+    options.tip = options.tipLevel === 1 ? t.hint1 : hint2(mission, p, t)
     options.message = ''
-    draw(p.hintStep === 1 ? 'hint-next' : 'close')
-    say(p.hintStep + '단계 힌트. ' + options.tip)
-    return
-  }
-  if (a === 'hint-prev') {
-    options.tip = notes[mission.id].hint1
-    options.tipLevel = 1
-    draw('hint-next')
-    say('1단계 힌트. ' + options.tip)
+    draw(options.tipLevel === 1 ? 'hint-next' : 'close')
+    say(options.tipLevel + '단계 힌트. ' + options.tip)
     return
   }
   if (a === 'first-look' && p.first)
@@ -405,6 +486,7 @@ function playAction(a: string) {
   if (a === 'reset-yes' || a === 'practice' || a === 'retry' || a === 'original') {
     close()
     clearTransient()
+    bonus = undefined
     unlocked = []
     if (options.demo) {
       const d = options.demo
@@ -413,13 +495,22 @@ function playAction(a: string) {
       d.notes[d.active] = []
       d.focus = null
     } else if (a === 'original') {
+      mission = list[Number(mission.id) - 1]
       p.phase = p.second ? 'compare' : 'firstResult'
       p.board = (p.second || p.first)!.slice()
       p.undo = []
       p.checked = false
     } else {
       const phase = a === 'retry' ? 'retry' : a === 'practice' ? 'practice' : p.phase
-      if (phase === 'play' || phase === 'retry' || phase === 'practice') startAttempt(mission, p, phase)
+      const base = list[Number(mission.id) - 1]
+      if (a === 'practice') {
+        p.variant = ((p.variant ?? -1) + 1) % variations(base).length
+        mission = variations(base)[p.variant]
+      } else if (phase !== 'practice') mission = base
+      if (phase === 'play' || phase === 'retry' || phase === 'practice') {
+        startAttempt(mission, p, phase)
+        prepareStart(mission, p, options.difficulty)
+      }
     }
     persist()
     draw(undefined, true)
@@ -455,7 +546,7 @@ function settings() {
   const d = store.data.settings
   modal(
     '놀이 설정',
-    `<fieldset class="assist-config"><legend>학습 도움</legend><div class="actions">${aids.map((label, i) => btn('aid-' + i, label, i === d.aid ? 'teal' : 'cream', '', `aria-pressed="${i === d.aid}"`)).join('')}</div>
+    `${options.teacher ? '' : `<fieldset class="assist-config difficulty"><legend>난이도</legend><div class="actions">${difficulties.map((name, i) => btn('difficulty-' + i, name, d.difficulty === i ? 'teal' : 'cream', '', `aria-pressed="${d.difficulty === i}"`)).join('')}</div><p>${difficultyHelp[d.difficulty]}</p></fieldset>`}<fieldset class="assist-config"><legend>학습 도움</legend><div class="actions">${aids.map((label, i) => btn('aid-' + i, label, i === d.aid ? 'teal' : 'cream', '', `aria-pressed="${i === d.aid}"`)).join('')}</div>
     <p>${['확인을 누를 때 두 규칙을 검사해요.', '놓은 숫자로 두 식을 만들어요.', '현재 합과 차이, 계산값도 표시해요.'][d.aid]}</p>
     ${btn('alternate', '번갈아 놓기 ' + (d.alternate ? '켬' : '끔'), d.alternate ? 'teal' : 'cream', '', `aria-pressed="${d.alternate}"`)}
     <p>짝과 도전에서 한 수마다 다음 친구를 알려요.</p></fieldset><div class="actions">${btn('audio', icon(d.sound ? 'sound' : 'mute') + (d.sound ? '소리 켜짐' : '소리 꺼짐'), 'cream', '', `aria-pressed="${d.sound}"`)}
@@ -558,6 +649,34 @@ function handle(a: string) {
   }
   if (options.crossing && !['skip', 'map', 'home', 'exit', 'sound'].includes(a)) return
   if (options.demo && demoAction(a, options.demo)) return
+  if (a === 'pet') {
+    const pet = main.querySelector<HTMLElement>('[data-act=pet]')
+    if (pet) {
+      say(greet(pet, store.data.settings.reduced))
+      if (options.sound) tone()
+    }
+    return
+  }
+  if (a.startsWith('bonus-') && bonus && !bonus.done) {
+    if (a === 'bonus-skip') {
+      bonus = undefined
+      draw('next')
+      say('보너스를 건너뛰었어요.')
+    } else {
+      const i = Number(a.slice(6))
+      if (i === bonus.answer) {
+        bonus.done = true
+        if (options.sound) tone(true)
+        draw('next')
+        say('황금 다리도 건넜어요. ' + bonus.proof)
+      } else {
+        bonus.wrong = i
+        draw(a)
+        say('한 번 더 골라 봐!')
+      }
+    }
+    return
+  }
   if (a === 'worlds') {
     go('worlds/' + mode)
     return
@@ -566,12 +685,18 @@ function handle(a: string) {
     go('map/' + mode + '/' + a.slice(6))
     return
   }
-  if (a === 'journal' || a.startsWith('album-')) {
+  if (a === 'journal' || a.startsWith('album-') || a.startsWith('buddy-')) {
     const w = a === 'journal' ? world : Number(a.slice(6))
     const records = store.data.recordsByMode[mode]
+    if (a.startsWith('buddy-') && totals(recordsIn(records, w)).bridges === size) {
+      const companions = store.data.companions
+      companions[mode] = companions[mode] === w ? null : w
+      save()
+      say(companions[mode] === w ? worlds[w].animal + '와 함께 떠나요!' : '친구가 잠시 쉬어요.')
+    }
     modal(
       '모험 수첩 · ' + modeNames[mode],
-      album(records, w) + journal(records, w),
+      album(records, w, store.data.companions[mode]) + journal(records, w),
       'big album',
       a === 'journal' ? 'close' : a,
     )
@@ -663,6 +788,20 @@ function handle(a: string) {
       )
     return
   }
+  if (a.startsWith('difficulty-')) {
+    const d = store.data.settings
+    d.difficulty = Number(a.slice(-1)) as Difficulty
+    d.aid = d.difficulty === 0 ? 2 : 0
+    if (screen === 'play' && !options.teacher && editing(p)) {
+      if (!p.undo.length && !p.checked) prepareStart(mission, p, d.difficulty)
+      clearTransient()
+    }
+    save()
+    draw()
+    settings()
+    focus(a, dialog)
+    return
+  }
   if (a.startsWith('aid-') || a === 'alternate') {
     const settingsData = store.data.settings
     if (a === 'alternate') settingsData.alternate = !settingsData.alternate
@@ -714,7 +853,7 @@ function handle(a: string) {
   if (a === 'help') {
     modal(
       '놀이 방법',
-      `<p>숫자를 한 번, 옮길 칸을 한 번 눌러요. 숫자를 끌어서 놓아도 돼요. 놓인 숫자끼리 바꾸거나 받침대로 돌려보낼 수도 있어요.</p><p>가로는 왼쪽에서 오른쪽으로, 세로는 위에서 아래로 읽어요. 가운데 수는 두 줄 모두에 써요.</p><p>두 규칙을 맞춘 다음 ‘다리 확인’을 눌러요. 깃발 미션에서는 다른 가운데로 한 번 더 풀어 보세요.</p><p>짝과 함께라면 가로와 세로를 하나씩 맡고 가운데는 의논해요.</p><p>세계 지도에서 원하는 곳으로 떠나요. 미리 놓인 숫자도 자물쇠가 없으면 옮길 수 있어요. 한 곳에서 다리 12개를 이으면 새 친구를 만나요.</p>${btn('close', '알겠어요', 'honey')}`,
+      `<p>숫자와 빈칸을 한 번씩 눌러요. 어느 쪽을 먼저 눌러도 돼요. 숫자를 끌어서 놓아도 돼요. 놓인 숫자끼리 바꾸거나 받침대로 돌려보낼 수도 있어요.</p><p>가로는 왼쪽에서 오른쪽으로, 세로는 위에서 아래로 읽어요. 가운데 수는 두 줄 모두에 써요.</p><p>두 규칙을 맞춘 다음 ‘다리 확인’을 눌러요. 깃발 미션에서는 다른 가운데로 한 번 더 풀어 보세요.</p><p>짝과 함께라면 가로와 세로를 하나씩 맡고 가운데는 의논해요.</p><p>빈칸이 어려우면 놀이 설정에서 ‘쉬움’을 골라요. 세계 지도에서 원하는 곳으로 떠나요. 미리 놓인 숫자도 자물쇠가 없으면 옮길 수 있어요. 한 곳에서 다리 12개를 이으면 새 친구를 만나요. 모험 수첩에서 친구를 골라 함께 떠나 보세요.</p>${btn('close', '알겠어요', 'honey')}`,
     )
     return
   }
@@ -729,6 +868,11 @@ document.addEventListener('click', (e) => {
   }
 })
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !dialog.open && options.destination !== null) {
+    options.destination = null
+    draw(actionOf(document.activeElement))
+    return
+  }
   if (e.key === 'Escape' && !dialog.open && options.tip && options.selected === null) {
     handle('close')
     return

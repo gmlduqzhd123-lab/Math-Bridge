@@ -31,6 +31,12 @@ function add(group, name, label){
 }
 add('.row','ref','제공 시안')
 add('.row','04-selected','구현 화면 · 터치 조작')
+add('#phone','journey-first-chromium','01 첫 다리 · 마지막 한 칸')
+add('#phone','journey-half-webkit','한 줄을 완성했을 때')
+add('#phone','journey-gold-chromium','첫 황금 다리')
+add('#flow','journey-again-chromium','황금 다리 다시 고르기')
+add('#flow','journey-easy-chromium','새 숫자로 연습 · 쉬움')
+add('#flow','golden-mistake','수달의 실수 찾기')
 for(const [name,label] of Object.entries({'atlas':'세계 지도','map-2':'꽃잎 호수 지도','play-15':'두 수를 바꿔 수리하기','map-3':'단풍 협곡 지도','play-29':'세로 규칙 바꾸기','map-4':'눈꽃 계곡 지도','play-45':'약수와 배수','map-5':'별빛 동굴 지도','play-60':'마지막 다리','friends-crossing':'친구 합류','reunion':'아기 부엉이와의 만남','atlas-complete':'60개 다리와 깃발 44개','complete-album':'다섯 풍경과 친구들'})) add('#worlds',name,label)
 for(const [name,label] of Object.entries({'atlas-phone':'세계 지도','play-15-phone':'꽃잎 호수','play-29-phone':'단풍 협곡','play-45-phone':'눈꽃 계곡','play-60-phone':'별빛 동굴','atlas-complete-phone':'세계 완주','album-phone':'모험 수첩'}))add('#phone',name,label)
 for(const [name,label] of Object.entries({'start':'시작','map':'모험 지도','04-wrong':'가로 성공과 세로 오답','04-walk':'수달의 걸음','04-arrival':'수달 도착','04-result':'첫 풀이 검산','compare-1536':'두 풀이 비교','complete':'숲길 완주와 깃발 9개','journal':'배지 6개','activity':'이번 활동','teacher-examples':'교사 시연 예시'})) add('#flow',name,label)

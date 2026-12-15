@@ -1,4 +1,4 @@
-import { animal } from './art.ts'
+import { friends } from './party.ts'
 import { challengeOf } from './catalog.ts'
 import { label } from './content.ts'
 import type { Mission } from './rules.ts'
@@ -20,7 +20,15 @@ export function gear(index: number) {
 }
 
 const petals = ['#fff398', '#ff91c5', '#ff9736', '#c8f9ff', '#ccb2ff']
-export function growth(world: number, count: number, final: boolean, met: boolean) {
+export function growth(
+  world: number,
+  count: number,
+  final: boolean,
+  met: boolean,
+  buddy: number | null,
+  reunion: boolean,
+  teacher: boolean,
+) {
   const extras = []
   if (count >= 3)
     extras.push(
@@ -34,7 +42,7 @@ export function growth(world: number, count: number, final: boolean, met: boolea
     extras.push(
       `<div class="bunting">${Array.from({ length: 7 }, (_, i) => `<i style="--n:${i}"></i>`).join('')}</div>`,
     )
-  if (met) extras.push(`<div class="companion">${animal(world)}</div>`)
+  if (!teacher) extras.push(friends(world, buddy, met, reunion))
   return `<div class="wildlife" aria-hidden="true">${extras.join('')}</div>`
 }
 export function brief(m: Mission) {
