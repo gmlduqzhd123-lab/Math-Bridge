@@ -90,7 +90,7 @@ export async function devices(browser, url, engine = 'chromium') {
     await place(v, i)
   await click('tile-6')
   await snap(engine + '-phone-390')
-  await click('slot-4')
+  assert.equal(await page.locator('.pos4 span').innerText(), '6')
   await click('check')
   await click('retry')
   await solve(b)

@@ -158,14 +158,14 @@ export async function music(browser, url, engine = 'chromium') {
   const effects = await page.evaluate(() => mixTest.effects)
   await place(4, 4)
   await click('check')
-  assert.equal(await page.evaluate(() => mixTest.effects), effects + 3) // pick, place and one success chord
+  assert.equal(await page.evaluate(() => mixTest.effects), effects + 2) // one-tap final placement and one success chord
   if (backend === 'HTMLAudio') await page.waitForFunction(() => mixTest.lastEffect.currentTime > 0)
   else assert((await page.evaluate(() => mixTest.lastEffect.buffer.duration)) > 0.55)
   await click('sound')
   assert.equal((await state()).settings.sound, false)
   await click('next')
   await click('menu')
-  assert.equal(await count(), effects + 3)
+  assert.equal(await count(), effects + 2)
   await slider.press('End')
   await running()
   await volume(0.24)

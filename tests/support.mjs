@@ -55,7 +55,7 @@ export async function setup(browser, url, reduced = true, touch = false, init, s
   const record = async (id = '04', mode = 'pair') => (await state()).recordsByMode[mode][id]
   const place = async (v, i) => {
     await click('tile-' + v)
-    await click('slot-' + i)
+    if ((await el('slot-' + i).getAttribute('data-value')) !== String(v)) await click('slot-' + i)
   }
   const solve = async (solution) => {
     await page.evaluate((values) => {
@@ -69,8 +69,13 @@ export async function setup(browser, url, reduced = true, touch = false, init, s
           (s) => s.textContent === String(v),
         )
         if (src === i) continue
+        if (src < 0 && !document.querySelector('.cell.pos' + i).classList.contains('vacant')) {
+          action('slot-' + i)
+          action('tile-' + v)
+          continue
+        }
         action(src < 0 ? 'tile-' + v : 'slot-' + src)
-        action('slot-' + i)
+        if (document.querySelector('.pos' + i).getAttribute('data-value') !== String(v)) action('slot-' + i)
       }
       action('check')
     }, solution)

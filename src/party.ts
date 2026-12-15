@@ -1,5 +1,5 @@
 import type { Bonus } from './journey.ts'
-import { animal, icon } from './art.ts'
+import { animal, livelyAnimal, icon } from './art.ts'
 import otter from '../sudari-spec/art/otter.png'
 import { btn } from './controls.ts'
 import { worlds } from './catalog.ts'
@@ -11,12 +11,26 @@ export const stories = [
   ['눈 속에 갇힌 흰여우에게 길을 내 줘!', '눈밭에서 빠져나왔어!'],
   ['깜깜한 동굴 속 아기 부엉이에게 빛을 밝혀 줘!', '이제 별빛이 보여!'],
 ]
-export function friends(index: number, buddy: number | null, saved: boolean, reunion: boolean) {
-  const guest = buddy === null ? '' : `<div class="buddy friend-${buddy}">${animal(buddy)}<i>!</i></div>`
+export function friends(
+  index: number,
+  buddy: number | null,
+  saved: boolean,
+  reunion: boolean,
+  touch: boolean,
+) {
+  const pal = (i: number, cls: string, inside: string) =>
+    touch
+      ? btn('pal-' + i, inside, cls + ' touch-friend', worlds[i].animal + '와 인사하기')
+      : `<div class="${cls}" aria-hidden="true">${inside}</div>`
+  const guest = buddy === null ? '' : pal(buddy, 'buddy friend-' + buddy, livelyAnimal(buddy) + '<i>!</i>')
   const waiting =
     buddy === index
       ? ''
-      : `<div class="companion ${reunion ? 'rescued' : 'waiting-pal'}">${animal(index)}${saved ? '' : '<b>♥</b>'}</div>`
+      : pal(
+          index,
+          'companion ' + (reunion ? 'rescued' : 'waiting-pal'),
+          livelyAnimal(index) + (saved ? '' : '<b>♥</b>'),
+        )
   return guest + waiting
 }
 

@@ -70,6 +70,22 @@ try {
   const files = readdirSync('dist', { recursive: true, withFileTypes: true }).filter((entry) =>
     entry.isFile(),
   )
+  const voices = files.filter((file) => /^[hv]-[A-Z]\d*-.*\.mp3$/.test(file.name))
+  assert.equal(voices.length, 73)
+  assert(![...visited].some((path) => path.endsWith('.mp3')), '음소거 상태에서 음원을 미리 요청함')
+  await p.evaluate(
+    async (paths) => {
+      const ctx = new OfflineAudioContext(1, 1, 22050)
+      for (const path of paths) {
+        const data = await (await fetch(path)).arrayBuffer()
+        const decoded = await ctx.decodeAudioData(data)
+        if (decoded.duration < 1 || !decoded.getChannelData(0).some((x) => Math.abs(x) > 0.02))
+          throw Error('재생할 수 없는 안내 음원 ' + path)
+      }
+    },
+    voices.map((file) => url + 'assets/' + file.name),
+  )
+  assert.deepEqual(errors, [])
   for (const file of files) {
     const name = (file.parentPath + '/' + file.name).replaceAll('\\', '/').replace(/^dist\//, '')
     const response = await fetch(url + (name === 'index.html' ? '' : name))
@@ -83,6 +99,7 @@ try {
     [
       ...[...visited].sort(),
       'PASS 1024×768 및 390×844 · 세계 지도 가로·세로, 04번 복원과 힌트 2단계, 앨범 5개 풍경, 60번 새로고침과 원화, 경로 오류 0',
+      'PASS 음소거 중 음원 요청 없음, 한국어 규칙 음원 73종 디코딩과 소리 신호 확인',
       'PASS 배포 파일 ' + files.length + '개와 로컬 HTTP 응답 바이트 일치, MP3·WAV·WebP 형식 확인',
     ].join('\n') + '\n'
   writeFileSync('evidence/pages-local.txt', report)

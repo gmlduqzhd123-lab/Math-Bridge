@@ -28,6 +28,7 @@ export function growth(
   buddy: number | null,
   reunion: boolean,
   teacher: boolean,
+  touch = false,
 ) {
   const extras = []
   if (count >= 3)
@@ -42,8 +43,8 @@ export function growth(
     extras.push(
       `<div class="bunting">${Array.from({ length: 7 }, (_, i) => `<i style="--n:${i}"></i>`).join('')}</div>`,
     )
-  if (!teacher) extras.push(friends(world, buddy, met, reunion))
-  return `<div class="wildlife" aria-hidden="true">${extras.join('')}</div>`
+  if (!teacher) extras.push(friends(world, buddy, met, reunion, touch))
+  return `<div class="wildlife">${extras.join('')}</div>`
 }
 export function brief(m: Mission) {
   switch (challengeOf(m)) {

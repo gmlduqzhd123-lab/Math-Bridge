@@ -17,13 +17,48 @@ let solving = false
 let offset = 0
 let started = 0
 let enabled = false
+let speaking: HTMLAudioElement | undefined
+const recordings = import.meta.glob<string>('./voice/*.mp3', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+})
+export function stopVoice() {
+  const old = speaking
+  if (!old) return
+  speaking = undefined
+  old.pause()
+  if (player) player.volume = volume()
+  if (gain && context) gain.gain.setTargetAtTime(volume(), context.currentTime, 0.12)
+}
+export function speakRule(axis: string, rule: string, done: (ok: boolean) => void) {
+  stopVoice()
+  if (!enabled || document.hidden) return
+  const src = recordings['./voice/' + axis[0] + '-' + rule + '.mp3']
+  if (!src) {
+    done(false)
+    return
+  }
+  const voice = (speaking = new Audio(src))
+  if (player) player.volume = volume()
+  if (gain && context) gain.gain.setTargetAtTime(volume(), context.currentTime, 0.035)
+  const end = (ok: boolean) => {
+    if (speaking === voice) {
+      stopVoice()
+      done(ok)
+    }
+  }
+  voice.onended = () => end(true)
+  voice.onerror = () => end(false)
+  void voice.play().catch(() => end(false))
+}
 const tones = new Set<AudioBufferSourceNode>()
 const buffers = new Map<Cue, AudioBuffer>()
 const mediaTaps = new Map<Cue, HTMLAudioElement>()
 
 function volume() {
   // The game mix leaves room for the tile and success sounds.
-  return ((solving ? 0.24 : 0.33) * level) / 100
+  return ((speaking ? 0.24 : 1) * ((solving ? 0.24 : 0.33) * level)) / 100
 }
 export function puzzleMix(active: boolean) {
   if (solving === active) return
@@ -83,6 +118,7 @@ export function syncAudio(prefs: Preferences, gesture = false, away = document.h
       if (!effectsLevel) sound.pause()
     }
     if (!enabled) {
+      stopVoice()
       for (const node of tones) node.stop()
       for (const sound of mediaTaps.values()) sound.pause()
       tones.clear()
@@ -141,6 +177,7 @@ export function effect(name: Cue) {
   if (!enabled || !effectsLevel || document.hidden) return
   try {
     if (!audio) {
+      for (const clip of mediaTaps.values()) if (!clip.paused) clip.pause()
       let sound = mediaTaps.get(name)
       if (!sound) {
         sound = new Audio('./sounds/' + name + '.wav')
@@ -165,6 +202,9 @@ export function effect(name: Cue) {
       buffer.getChannelData(0).set(data)
       buffers.set(name, buffer)
     }
+    // Do not build up a chorus of clicks during quick edits.
+    for (const prior of tones) prior.stop()
+    tones.clear()
     const voice = audio.createBufferSource()
     voice.buffer = buffer
     if (!effectsGain) {

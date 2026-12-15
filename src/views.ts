@@ -1,4 +1,5 @@
 import type { Bonus } from './journey.ts'
+import { season } from './seasons.ts'
 import { stories, bonusCard, highFive } from './party.ts'
 import {
   worlds,
@@ -74,6 +75,18 @@ function stats(records: Record<string, Progress>, index?: number) {
   const t = totals(records)
   return `<div class="stats">${icon('bridge')} ${t.bridges === goal ? (index === 0 ? '숲길 완주!' : '완주!') : '완료'} ${t.bridges}/${goal} <b></b> ${icon('flag')} 깃발 ${t.flags}/${flags}</div>`
 }
+function steps(done: boolean[]) {
+  const count = done.filter(Boolean).length
+  return `<span class="four-steps" role="img" aria-label="다리 4개 중 ${count}개 완료">${done.map((v, i) => `<i class="${v ? 'walked' : i === done.indexOf(false) ? 'upcoming' : ''}" aria-hidden="true">${v ? '✓' : i + 1}</i>`).join('')}</span>`
+}
+function nextGoal(records: Record<string, Progress>, m: Mission) {
+  const first = Math.floor((Number(m.id) - 1) / 4) * 4
+  const done = Array.from({ length: 4 }, (_, i) =>
+    Boolean(records[String(first + i + 1).padStart(2, '0')]?.first),
+  )
+  const left = done.filter((v) => !v).length
+  return `<div class="short-goal">${steps(done)}<span>${left ? `${left}개 더 이으면 황금 다리!` : '황금 다리까지 도착했어!'}</span></div>`
+}
 export function mapView(s: StudentStore, list: Mission[], mode: Mode, index: number) {
   const records = recordsIn(s.data.recordsByMode[mode], index)
   const last = s.data.lastMissionByMode[mode]
@@ -92,7 +105,7 @@ export function mapView(s: StudentStore, list: Mission[], mode: Mode, index: num
      const range = list.slice(4 * i, 4 * i + 4)
      const done = range.every((m) => records[m.id]?.first)
      return `<section class="zone zone${i} ${done ? 'cleared' : ''}">
-    <h2>${crest(i + 1)}${done ? '✓ ' : ''}${name}</h2>
+    <h2>${crest(i + 1)}${done ? '✓ ' : ''}<span class="zone-title">${name}${steps(range.map((m) => !!records[m.id]?.first))}</span></h2>
     <div class="stops">${range
       .map((m) => {
         const p = records[m.id]
@@ -162,6 +175,8 @@ export function result(
   bonus?: Bonus,
   streak = 0,
   rescued: number[] = [],
+  records: Record<string, Progress> = {},
+  teamwork = false,
 ) {
   const compare = p.phase === 'compare'
   const practice = p.phase === 'practiceResult'
@@ -184,19 +199,21 @@ export function result(
     : mapBtn + btn('next', next + icon('right'), 'honey')
   const extra =
     (end || met ? btn('worlds', icon('map') + '세계 지도', 'teal') : '') +
+    (mode === 'pair' && !teacher ? btn('quiz-start', icon('pair') + '짝에게 문제 내기', 'teal') : '') +
     btn('practice', '다시 연습', 'cream', '다시 연습 · 새 숫자로') +
     (practice ? btn('original', p.second ? '두 풀이 보기' : '첫 풀이 보기') : '') +
     (m.allowNewCenter && !p.second ? btn('retry', icon('flag') + '다른 가운데로', 'teal') : '')
   return world(
-    `<article class="sheet result ${teacher ? '' : 'student-result'} ${compare ? 'compare stage' + stage : ''}">
+    `${teacher ? '' : season(index, true, met || end)}<article class="sheet result ${teacher ? '' : 'student-result'} ${compare ? 'compare stage' + stage : ''}">
  <div class="result-body" ${teacher ? '' : 'tabindex="0" role="region" aria-label="풀이와 활동"'}>
  <div class="result-sound">${soundBtn(sound)}</div>
  <p class="kicker">${practice && p.variant !== undefined ? '새 숫자 연습 · ' : ''}${title(m)}${!teacher && counts.bridges === size ? '<span>' + worlds[index].name + ' 완주!</span>' : ''}</p>
  <h1>${icon(compare ? 'flag' : 'paw')} ${label}</h1>
- ${!teacher && mode === 'pair' && !practice ? highFive : ''}
+ ${!teacher && mode === 'pair' && !practice ? (teamwork ? highFive.replace('두 친구가 힘을 합쳤어요!', '번갈아 놓고 함께 해냈어!') : highFive) : ''}
  ${!teacher && streak >= 2 && !practice ? `<p class="success-run">${icon('paw')} ${streak}번 연속 성공!</p>` : ''}
  ${met && rescued.length ? `<div class="friend-parade" role="img" aria-label="함께 축하하는 친구들 · ${rescued.map((i) => worlds[i].animal).join(', ')}">${rescued.map(animal).join('')}</div>` : ''}
- ${!teacher && !practice && !compare && p.checks >= 3 ? '<p class="persevere">포기하지 않고 해냈구나!</p>' : ''}
+ ${!teacher && !practice && (compare || p.checks >= 2) ? `<p class="persevere">${compare ? '다른 가운데로 새 길을 찾았어!' : p.checks >= 3 ? '포기하지 않고 해냈구나!' : '잘못 놓은 수를 스스로 고쳤어!'}</p>` : ''}
+ ${!teacher && !practice && !compare && !bonus && !met ? nextGoal(records, m) : ''}
  ${met ? `<div class="reunion"><span>${worlds[index].animal}와 만났어요!<small>${stories[index][1]}</small></span></div>` : ''}
  ${!compare && m.challenge === 'spare' ? `<p class="leftover">남은 숫자　<b>${m.tiles.find((v) => !b.includes(v))}</b></p>` : ''}
  ${m.previous && !compare ? `<p class="before-line">처음 세로　${line((p.source ?? m.start) as Solution, 'vertical').join(' · ')}　→　지금 세로　${line(b, 'vertical').join(' · ')}</p>` : ''}

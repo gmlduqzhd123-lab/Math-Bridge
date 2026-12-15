@@ -1,3 +1,4 @@
+import { playful } from './playful.mjs'
 import { mapBack } from './map-back.mjs'
 import { student } from './student.mjs'
 import { music } from './music.mjs'
@@ -19,6 +20,7 @@ try {
     devices,
     student,
     mapBack,
+    playful,
     keyboard,
     recovery,
     fallback,
@@ -47,6 +49,7 @@ try {
       await devices(wb, url, 'webkit')
       await student(wb, url, 'webkit')
       await mapBack(wb, url, 'webkit')
+      await playful(wb, url, 'webkit')
       await extension(wb, url, 'webkit')
       await journey(wb, url, 'webkit')
     } finally {

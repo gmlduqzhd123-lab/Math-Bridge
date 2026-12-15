@@ -1,0 +1,734 @@
+/* Clear actions, reading and the final open space */
+.rule .rule-read {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: max(48px, 100%);
+  width: 100%;
+  border-radius: inherit;
+  pointer-events: auto;
+}
+.rule .rule-read .icon {
+  position: absolute;
+  right: 1px;
+  top: 0;
+  width: 1.15em;
+  height: 1.15em;
+  font-size: clamp(14px, 1.8cqh, 19px);
+  background: #04575e;
+  color: white;
+  border: 1.5px solid #fff9d7;
+  border-radius: 100%;
+  padding: 0.05em;
+}
+@media (max-width: 480px) {
+  .scene .rules .rule.extended {
+    padding-inline: 0.21em;
+  }
+}
+.rule.speaking {
+  outline: solid 3px #ffbd26;
+}
+.read-horizontal .board :is(.pos0, .pos1, .pos2),
+.read-vertical .board :is(.pos3, .pos1, .pos4) {
+  outline: 3px solid #ffdd55;
+  outline-offset: -4px;
+}
+.scene .last-space,
+.scene .cell.quick-filled:not(.row-wrong, .row-ok) {
+  outline: 3px solid #ffef78;
+  outline-offset: -4px;
+}
+.scene .last-space span {
+  color: #fff388;
+}
+body:not(.reduced) .scene .last-space:after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 2px #fffcc0,
+    0 0 0.22em #ffd448;
+  animation: beckon 1.5s ease-in-out infinite alternate;
+}
+@keyframes beckon {
+  to {
+    opacity: 0.22;
+  }
+}
+.scene .tile.selected {
+  scale: 1.075;
+  outline: 3px solid #fff8b0;
+  outline-offset: -4px;
+}
+.scene .cell.row-ok:not(.row-wrong) {
+  outline: 2px solid #14784a;
+  outline-offset: -3px;
+  filter: none;
+}
+.scene .rule.again {
+  background-color: #ffead2;
+}
+.scene .feedback,
+.scene .hint-bubble,
+.scene .thinking,
+.scene .toast {
+  background-color: #fff9df;
+}
+.scene .phone-brief {
+  background-color: #004249;
+}
+.scene .feedback .line-cheer {
+  color: #035439;
+}
+.scene .feedback .observation + .line-cheer {
+  margin: 0;
+}
+.fork-picks button {
+  font-size: 1.6em;
+  min-width: 2.4em;
+  min-height: 2em;
+}
+.fork-note {
+  background: #f3efc9;
+  color: #153d34;
+  border-radius: 14px;
+  padding: 0.55em;
+}
+/* Four stops make one short expedition. */
+.trail .zone h2 {
+  background-color: #68300f;
+  background-image: var(--grain), linear-gradient(#8d481a, #71300f 38%, #5b240b);
+}
+.trail .zone-title {
+  display: grid;
+  justify-items: center;
+  row-gap: 0.19em;
+  line-height: 1.12;
+}
+.four-steps {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: #543008;
+  text-shadow: none;
+  vertical-align: middle;
+}
+.four-steps i {
+  display: grid;
+  place-items: center;
+  font:
+    900 13px/1 Nunito,
+    sans-serif;
+  background: #fff7d6;
+  width: 1.32em;
+  height: 1.32em;
+  border-radius: 50%;
+  border: 1px solid #b76a12;
+}
+.four-steps .walked {
+  background: #066442;
+  color: #fff;
+  border-color: #beffbd;
+}
+.four-steps .upcoming {
+  background: #ffdc3e;
+  box-shadow: 0 0 0 1px #fff;
+}
+.student-result .short-goal {
+  color: #593813;
+  background: #ffecae;
+  border: 1px solid #dfad54;
+  border-radius: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35em 0.75em;
+  justify-self: center;
+  gap: 0.28em 0.65em;
+  font-size: clamp(16px, 2.2vh, 22px);
+}
+.short-goal i {
+  font-size: 15px;
+}
+.student-result .persevere {
+  font-size: clamp(16px, 2.1vh, 22px);
+  color: #074e46;
+}
+.student-result .route-actions [data-act='next'] {
+  min-height: 52px;
+  font-weight: 600;
+}
+@media (max-width: 550px) {
+  .trail .zone h2 {
+    padding-block: 0.25em;
+    min-width: 10em;
+  }
+  .trail .zone h2 .crest {
+    width: 1.95em;
+  }
+  .trail .four-steps i {
+    font-size: 12px;
+  }
+  .student-result .short-goal {
+    padding: 0.32em 0.5em;
+  }
+  .student-result .route-actions [data-act='next'] {
+    min-height: 48px;
+  }
+}
+/* Movement uses the articulated otter. Keep the board's hit targets fixed. */
+.scene .wildlife .touch-friend {
+  pointer-events: auto;
+  cursor: pointer;
+  min-width: 48px;
+  min-height: 48px;
+  touch-action: manipulation;
+  border-radius: 44%;
+  padding: 0;
+  line-height: 1;
+}
+.scene .wildlife .touch-friend .animal {
+  pointer-events: none;
+  max-width: 100%;
+  overflow: visible;
+}
+.scene .touch-friend .pal-heart {
+  position: absolute;
+  left: 36%;
+  top: -0.35em;
+  background: #fffdf1;
+  color: #b42548;
+  border-radius: 100%;
+  font: 900 19px/1.15 sans-serif;
+  padding: 0.1em 0.18em;
+  box-shadow: 0 2px 0 #994d22;
+}
+.scene .helping .buddy i {
+  display: block;
+  background: #ffe874;
+  color: #394118;
+  border-radius: 50%;
+  padding: 0.1em 0.3em;
+}
+.scene .wildlife .touch-friend:focus-visible {
+  outline: solid 4px #ffed8a;
+  outline-offset: 0;
+}
+@media (max-width: 550px) and (max-height: 616px) {
+  .scene:has(.guide, .thinking) .touch-friend {
+    display: none;
+  }
+}
+body:not(.reduced) .approaching .puppet {
+  translate: 7% 0;
+}
+body:not(.reduced) .testing-plank .puppet {
+  translate: 10% 0;
+}
+body:not(.reduced) .step-in:is(.testing-plank, .approaching) .joint-near {
+  animation: pat-board 0.36s ease-out 2;
+}
+body:not(.reduced) .step-in.approaching .puppet {
+  animation: walk-up 0.42s ease-out;
+}
+body:not(.reduced) .poised .puppet {
+  transform-origin: bottom;
+  rotate: 6deg;
+  translate: 5% -2%;
+}
+body:not(.reduced) .poised .joint-arm {
+  rotate: -24deg;
+}
+body:not(.reduced) .poised .joint-far {
+  rotate: -17deg;
+}
+body:not(.reduced) .halfway .puppet .joint-arm {
+  animation: clap-paws 0.31s ease-in-out 4;
+}
+body:not(.reduced) .halfway .puppet .chest {
+  animation: clap-bob 0.31s ease-out 4;
+}
+body:not(.reduced) .wildlife .pet-0 .wiggle-part {
+  transform-origin: 213px 182px;
+  animation: listen 4.9s ease-in-out infinite;
+  animation-delay: var(--ambient);
+}
+body:not(.reduced) .wildlife .pet-3 .wiggle-part {
+  transform-origin: 301px 576px;
+  animation: listen 3.2s ease-in-out infinite;
+  animation-delay: var(--ambient);
+}
+body:not(.reduced) .arrived .wildlife .pet-3 .wiggle-part {
+  animation: swish 0.24s ease-in-out infinite alternate;
+}
+body:not(.reduced) :is(.step-in, .halfway) .pet-0 .wiggle-part {
+  animation: swish 0.22s ease-in-out 4 alternate;
+}
+@keyframes pat-board {
+  50% {
+    transform: rotate(24deg) translateY(-44px);
+  }
+}
+@keyframes walk-up {
+  from {
+    translate: 0 0;
+  }
+  50% {
+    translate: 4% -6%;
+  }
+}
+@keyframes clap-paws {
+  50% {
+    transform: rotate(36deg) translate(-25px, 62px);
+  }
+}
+@keyframes clap-bob {
+  50% {
+    transform: translateY(-34px) rotate(-2deg);
+  }
+}
+@keyframes listen {
+  0%,
+  65%,
+  100% {
+    rotate: 0deg;
+  }
+  73%,
+  88% {
+    rotate: 4deg;
+  }
+  81% {
+    rotate: -2deg;
+  }
+}
+@keyframes swish {
+  to {
+    rotate: 6deg;
+  }
+}
+/* Decorative river life and celebrations live outside the touch layer. */
+.weather {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -2;
+  contain: strict;
+}
+.weather svg {
+  position: absolute;
+  width: calc(var(--width) + 0.6vw);
+  height: auto;
+  left: var(--x);
+  top: var(--y);
+  overflow: visible;
+  color: #ff8e26;
+  filter: drop-shadow(0 1px 2px #15352b44);
+}
+.weather svg:nth-child(odd) {
+  color: #ee5120;
+}
+.weather svg:nth-child(3n) {
+  color: #ffc24e;
+}
+body:not(.reduced) .drift svg {
+  animation: float-down var(--cycle) linear infinite;
+  animation-delay: calc(var(--ambient) + var(--delay));
+}
+body:not(.reduced) .drift .ripple {
+  animation-name: wave-out;
+}
+body:not(.reduced) .drift .fish {
+  animation-name: dart;
+}
+body:not(.reduced) .drift .drops {
+  animation-name: bubbles-up;
+}
+body:not(.reduced) .drift .flier {
+  animation-name: flutter;
+}
+body:not(.reduced) .drift :is(.glow, .star) {
+  animation-name: firefly;
+  filter: drop-shadow(0 0 5px #fff578);
+}
+body:not(.reduced) .burst svg {
+  animation: bouquet 1.4s ease-out var(--delay) both;
+  top: 58%;
+  width: calc(var(--width) + 1.35vw);
+}
+body:not(.reduced) .burst.grand svg {
+  animation-duration: 1.85s;
+}
+body:not(.reduced) .burst.theme-2 svg {
+  animation-name: whirl;
+}
+body:not(.reduced) .burst.theme-3 svg {
+  animation-name: snow-dance;
+}
+body:not(.reduced) .burst.theme-4 svg {
+  animation-name: comets;
+  filter: drop-shadow(0 0 7px #ffe595);
+}
+.scene .burst {
+  z-index: 0;
+}
+.result-world .burst {
+  z-index: 0;
+}
+.result-world .sheet {
+  position: relative;
+  z-index: 1;
+}
+.reduced .weather {
+  display: none;
+}
+@keyframes float-down {
+  0% {
+    translate: 0 -65vh;
+    rotate: -25deg;
+    opacity: 0;
+  }
+  18%,
+  67% {
+    opacity: 0.9;
+  }
+  50% {
+    translate: calc(3vw * var(--spin)) -15vh;
+    rotate: 85deg;
+  }
+  100% {
+    translate: 0 48vh;
+    rotate: 195deg;
+    opacity: 0;
+  }
+}
+@keyframes wave-out {
+  0%,
+  38%,
+  100% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  58% {
+    opacity: 0.9;
+  }
+  95% {
+    scale: 2.8;
+    opacity: 0;
+  }
+}
+@keyframes dart {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+    translate: -6vw 0;
+  }
+  80% {
+    opacity: 0.94;
+  }
+  90%,
+  100% {
+    translate: 10vw -3vh;
+  }
+}
+@keyframes bubbles-up {
+  0%,
+  25% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    translate: 2vw -11vh;
+    scale: 1.2;
+    opacity: 0;
+  }
+}
+@keyframes flutter {
+  0%,
+  100% {
+    translate: 0 0;
+    scale: 0.9 1;
+  }
+  35% {
+    translate: -4vw -8vh;
+    scale: 0.4 1;
+  }
+  50% {
+    translate: -7vw -4vh;
+    scale: 1 1;
+  }
+  80% {
+    translate: -3vw 3vh;
+    scale: 0.5 1;
+  }
+}
+@keyframes firefly {
+  0%,
+  100% {
+    opacity: 0.25;
+    scale: 0.58;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.08;
+    translate: -2vw 6vh;
+  }
+}
+@keyframes bouquet {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    translate: calc(var(--spin) * 4vw) -37vh;
+    rotate: 120deg;
+  }
+  100% {
+    translate: calc(var(--spin) * 6vw) -14vh;
+    opacity: 0;
+    rotate: 250deg;
+  }
+}
+@keyframes whirl {
+  0% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  20% {
+    opacity: 1;
+  }
+  60% {
+    translate: calc(var(--spin) * 9vw) -37vh;
+    rotate: 200deg;
+  }
+  100% {
+    translate: 0 -16vh;
+    rotate: 420deg;
+    opacity: 0;
+  }
+}
+@keyframes snow-dance {
+  0% {
+    opacity: 0;
+    translate: 0 -55vh;
+  }
+  22% {
+    opacity: 1;
+    scale: 1.4;
+  }
+  100% {
+    opacity: 0;
+    translate: 3vw 9vh;
+    rotate: 210deg;
+  }
+}
+@keyframes comets {
+  0% {
+    opacity: 0;
+    scale: 0.25;
+  }
+  30% {
+    opacity: 1;
+    scale: 1.5;
+  }
+  100% {
+    opacity: 0;
+    translate: calc(var(--spin) * 7vw) -48vh;
+    scale: 0.1;
+    rotate: 110deg;
+  }
+}
+
+dialog.quiz-dialog,
+dialog.fork-sheet {
+  width: min(96vw, 540px);
+  max-width: 96vw;
+  max-height: 96dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 14px 20px;
+  background: #fff6d9;
+  color: #273b2d;
+  text-align: center;
+  scrollbar-gutter: auto;
+}
+dialog.quiz-dialog::backdrop {
+  background: #002a32ed;
+  backdrop-filter: blur(9px);
+}
+dialog:is(.fork-sheet, .quiz-dialog) h2 {
+  font-size: clamp(21px, 5.4vw, 29px);
+  padding: 0 1.35em;
+  line-height: 1.1;
+  word-break: keep-all;
+}
+.quiz-dialog .actions {
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.quiz-dialog .actions button {
+  padding: 0.36em 0.76em;
+  font-size: clamp(16px, 4.6vw, 21px);
+}
+.quiz-dialog .actions button:disabled {
+  background: #eaddbc;
+  color: #584c3b;
+  border-color: #ad9865;
+  text-shadow: none;
+  box-shadow: 0 3px #ad9865;
+}
+.quiz-rules {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin: 12px auto;
+}
+.quiz-rules span {
+  font-size: clamp(15px, 4.1vw, 20px);
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  padding: 0.38em 0.28em;
+  word-break: keep-all;
+  background: #cef0ff;
+  color: #053850;
+  line-height: 1.13;
+}
+.quiz-rules span + span {
+  color: #08412c;
+  background: #c7f5ce;
+}
+.quiz-grid {
+  display: grid;
+  --box: clamp(48px, min(18vw, 10.7dvh), 84px);
+  grid-template: repeat(3, var(--box)) / repeat(3, var(--box));
+  gap: 8px;
+  margin: 10px auto 16px;
+  justify-content: center;
+}
+.quiz-grid .pos0 {
+  grid-area: 2/1;
+}
+.quiz-grid .pos1 {
+  grid-area: 2/2;
+  background: #ffdc62;
+}
+.quiz-grid .pos2 {
+  grid-area: 2/3;
+}
+.quiz-grid .pos3 {
+  grid-area: 1/2;
+  background: #8bf2ba;
+}
+.quiz-grid .pos4 {
+  grid-area: 3/2;
+  background: #8bf2ba;
+}
+.quiz-grid .mystery,
+.quiz-picks button {
+  display: grid;
+  place-items: center;
+  border-radius: 20%;
+  font:
+    900 clamp(24px, 7vw, 39px)/1 Nunito,
+    sans-serif;
+  color: #092e36;
+  box-shadow:
+    inset 0 2px #fffe,
+    0 4px #337784;
+}
+.quiz-grid :is(.pos0, .pos2) {
+  background: #98ddff;
+}
+.quiz-grid .masked {
+  background: #00515a;
+  color: #fff7dd;
+  border: 2px dashed #ffe58a;
+}
+.quiz-grid .editable:not(.masked) {
+  border: 2px solid #007069;
+}
+.quiz-grid span.mystery {
+  box-shadow: inset 0 0 0 2px #0001;
+}
+.quiz-picks {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 12px auto;
+}
+.quiz-picks .choice {
+  width: clamp(48px, 15vw, 68px);
+  aspect-ratio: 1;
+  background: #fff0be;
+  box-shadow:
+    inset 0 2px white,
+    0 4px #a34e11;
+  border: 2px solid #c97a35;
+}
+.quiz-dialog .active {
+  outline: 3px solid #cf6500;
+  outline-offset: 1px;
+}
+.quiz-dialog :focus-visible {
+  outline-color: #4d30c4;
+}
+.quiz-dialog .quiz-note {
+  font-size: clamp(16px, 3.8vw, 20px);
+  line-height: 1.2;
+  background: #fff0c0;
+  padding: 0.42em 0.6em;
+  border-radius: 12px;
+  color: #523105;
+}
+@media (max-width: 420px) and (max-height: 560px) {
+  dialog.quiz-dialog {
+    padding: 12px 9px;
+  }
+  .quiz-dialog .quiz-note {
+    margin-block: 6px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  dialog.quiz-dialog {
+    width: min(96vw, 680px);
+    display: grid;
+    grid-template-columns: 40% 1fr;
+    align-items: center;
+    column-gap: 8px;
+    padding-block: 10px;
+  }
+  dialog.quiz-dialog:not([open]) {
+    display: none;
+  }
+  .quiz-dialog h2 {
+    grid-area: 1/1/2/-1;
+  }
+  .quiz-grid {
+    grid-area: 2/1/6/2;
+  }
+  .quiz-rules,
+  .quiz-picks,
+  .quiz-dialog .actions,
+  .quiz-dialog .quiz-note {
+    grid-column: 2;
+    margin-block: 5px;
+  }
+  .quiz-dialog .actions button {
+    font-size: 16px;
+  }
+}

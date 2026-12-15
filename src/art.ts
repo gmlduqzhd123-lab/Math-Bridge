@@ -61,6 +61,23 @@ export function animal(i: number) {
   const width = [420, 360, 520, 454, 440][i]
   return `<svg class="animal pet-${i}" aria-hidden="true" width="${width}" height="648" viewBox="0 0 ${width} 648" preserveAspectRatio="xMidYMax meet"><svg width="${width}" height="648" overflow="hidden"><image href="${pets}" x="${-left}" width="2172" height="724"/></svg></svg>`
 }
+// The two ears and the fox's tail pivot on their attachment points in the supplied sprite.
+export function livelyAnimal(i: number) {
+  if (i !== 0 && i !== 3) return animal(i)
+  const path =
+    i === 0
+      ? 'M109 160L119 0H420V212L270 249L230 203L186 171Z'
+      : 'M253 403L306 331H454V634H299L284 566L296 515Z'
+  const sprite = animal(i)
+  const media = sprite.match(/<image [^>]+\/>/)![0]
+  return sprite.replace(
+    media,
+    `<defs>
+  <clipPath id="paw-still-${i}"><path d="M0 0H454V648H0Z ${path}" clip-rule="evenodd"/></clipPath>
+  <clipPath id="paw-move-${i}"><path d="${path}"/></clipPath></defs>
+  <g clip-path="url(#paw-still-${i})">${media}</g><g class="wiggle-part" clip-path="url(#paw-move-${i})">${media}</g>`,
+  )
+}
 export const friend = `<div class="otter" aria-hidden="true"><img src="${otter}" alt="" draggable="false"><span hidden>${icon('paw')}</span></div>`
 export const flag = `<svg class="pole" viewBox="0 0 165 243" aria-hidden="true">
 <defs><linearGradient id="pole"><stop stop-color="#623115"/><stop offset=".24" stop-color="#b06524"/><stop offset=".55" stop-color="#ffc66c"/><stop offset=".8" stop-color="#8f450f"/><stop offset="1" stop-color="#562808"/></linearGradient>

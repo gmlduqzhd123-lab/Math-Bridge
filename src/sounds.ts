@@ -103,7 +103,12 @@ export function wave(name: Cue) {
 
 // Tile, check and bonus actions get one sound after the outcome is known.
 export function clickCue(action: string): Cue | undefined {
-  if (/^(slot-|tile-|bonus-\d|check$|return$|undo$|pet$|sound$|audio$)/.test(action)) return
+  if (
+    /^(quiz-check$|pal-|choose-|read-|slot-|tile-|bonus-\d|check$|return$|undo$|pet$|sound$|audio$)/.test(
+      action,
+    )
+  )
+    return
   if (/^(hint|clue$|help$|prompts$)/.test(action)) return 'hint'
   if (/^(world-|open-|resume-|solo$|pair$|teacher$|next$|retry$|practice$)/.test(action)) return 'travel'
   if (/^(close$|exit$|home$|worlds$|map$|dismiss$|original$|bonus-skip$)/.test(action)) return 'back'
