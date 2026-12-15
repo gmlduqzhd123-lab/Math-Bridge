@@ -10,7 +10,9 @@
 | 눈꽃 계곡 | 37~48 | 약수와 배수 | 얼음 | 흰여우 | 10 |
 | 별빛 동굴 | 49~60 | 복합 규칙 | 수정 | 아기 부엉이 | 9 |
 
-**수업에서 바로 써 보기**　[04 갈림길](http://127.0.0.1:4173/Math-Bridge/#play/pair/04)에서 두 풀이를 비교하거나 [15 흔들린 연잎](http://127.0.0.1:4173/Math-Bridge/#play/pair/15)에서 두 수를 바꿔 다리를 고쳐 보세요. 두 링크는 아래의 로컬 미리보기 서버에서 열립니다.
+**[수다리 게임 시작하기](https://gmlduqzhd123-lab.github.io/Math-Bridge/)**
+
+수업에서는 [04 갈림길](https://gmlduqzhd123-lab.github.io/Math-Bridge/#play/pair/04)에서 두 풀이를 비교하거나 [15 흔들린 연잎](https://gmlduqzhd123-lab.github.io/Math-Bridge/#play/pair/15)에서 두 수를 바꿔 다리를 고쳐 보세요. 바로가기를 누르면 짝과 도전 모드로 열립니다.
 
 ![세계 지도와 꽃잎 호수, 단풍 협곡, 눈꽃 계곡, 별빛 동굴, 모험 수첩의 실제 플레이 화면](./evidence/worlds.jpg)
 
@@ -94,7 +96,11 @@ npm run preview
 
 [로컬 빌드 미리보기](http://127.0.0.1:4173/Math-Bridge/)에서 확인합니다. 이 서버는 루트 경로의 요청을 허용하지 않으므로 잘못된 절대 경로도 찾을 수 있습니다. 포트가 사용 중이면 PowerShell에서 `$env:PORT=4174`를 지정한 다음 실행합니다. 일반 파일 더블클릭 대신 HTTP로 열어야 미션 JSON과 모듈을 읽을 수 있습니다.
 
-Git 원격 `origin`은 [gmlduqzhd123-lab/Math-Bridge](https://github.com/gmlduqzhd123-lab/Math-Bridge)입니다. 기본 브랜치는 `main`입니다. Vite의 `base: './'`와 해시 경로를 사용하므로 앱 자산 경로는 저장소 이름에 종속되지 않습니다. 게시할 정적 파일은 `dist/` 안에 있습니다. 검수용 PNG와 원본 PRD, 검증 도구는 빌드에 포함되지 않습니다. 저장소에 소스를 푸시하는 단계와 GitHub Pages에서 빌드 결과를 게시하는 단계는 별개입니다.
+## GitHub Pages 공개 배포
+
+[Math-Bridge 저장소](https://github.com/gmlduqzhd123-lab/Math-Bridge)의 `main`에 푸시하면 [Pages 워크플로](./.github/workflows/pages.yml)가 `npm ci`, `npm test`, `npm run build`를 차례로 실행합니다. 모두 통과하면 `dist/`의 정적 파일만 게시합니다. 검수용 화면, 원본 PRD와 검증 도구는 게시 대상에서 제외됩니다.
+
+[배포 실행 내역](https://github.com/gmlduqzhd123-lab/Math-Bridge/actions/workflows/pages.yml)에서 해당 커밋의 빌드와 배포 결과를 확인할 수 있습니다. 같은 페이지의 **Run workflow**에서 `main`을 선택해 다시 배포할 수도 있습니다. Vite의 상대 경로와 해시 탐색을 사용하므로 미션 바로가기도 새로고침할 수 있습니다.
 
 ## 수정할 파일
 

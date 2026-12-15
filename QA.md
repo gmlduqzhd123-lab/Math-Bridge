@@ -82,7 +82,7 @@
 |---|---|
 | 로컬 Git 연동 | Math-Bridge의 main 브랜치가 origin/main을 추적합니다. |
 | 프로덕션 빌드와 로컬 하위 경로 | 통과 |
-| GitHub Pages 공개 배포와 공개 주소 확인 | 미실행 |
+| GitHub Pages | [공개 게임](https://gmlduqzhd123-lab.github.io/Math-Bridge/) · [커밋별 배포 결과](https://github.com/gmlduqzhd123-lab/Math-Bridge/actions/workflows/pages.yml) |
 | 실물 기기, 실제 화면 읽기 프로그램과 스피커 청취 | 미실행. 반응형과 입력 검증은 브라우저 모의 시험 |
 | 시범 수업 | 교사가 평가할 항목으로 남김 |
 
