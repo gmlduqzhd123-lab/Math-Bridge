@@ -45,7 +45,7 @@ import type { Mission } from './rules.ts'
 import { crossing, handleImageFailure } from './scene.ts'
 import { clickCue } from './sounds.ts'
 import { narration } from './narration.ts'
-import { effect, puzzleMix, syncAudio, speakRule, stopVoice } from './audio.ts'
+import { effect, puzzleMix, syncAudio, speakRule, stopVoice, readingRule } from './audio.ts'
 import './audio.css'
 import './student.css'
 import './playful.css'
@@ -465,11 +465,17 @@ function message(text: string) {
   }
   say(text)
   clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => {
+  const expire = () => {
+    // A slow audio request can outlast the caption. Redrawing would also clear the highlighted row.
+    if (readingRule() && main.querySelector('.scene .rule.speaking')) {
+      toastTimer = window.setTimeout(expire, 250)
+      return
+    }
     options.message = ''
     if (main.querySelector('.scene .toast')) draw(actionOf(document.activeElement))
     else main.querySelector('.toast')?.remove()
-  }, 3100)
+  }
+  toastTimer = window.setTimeout(expire, 3100)
 }
 const mapPositions = new Map<string, number>()
 function route() {

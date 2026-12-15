@@ -23,6 +23,9 @@ const recordings = import.meta.glob<string>('./voice/*.mp3', {
   import: 'default',
   query: '?url',
 })
+export function readingRule() {
+  return speaking !== undefined
+}
 export function stopVoice() {
   const old = speaking
   if (!old) return

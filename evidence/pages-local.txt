@@ -42,7 +42,7 @@ http://127.0.0.1:4173/Math-Bridge/assets/h-S8-Cr21CCxn.mp3
 http://127.0.0.1:4173/Math-Bridge/assets/h-S9-mAdLU3kZ.mp3
 http://127.0.0.1:4173/Math-Bridge/assets/h-X-BcfuZJK_.mp3
 http://127.0.0.1:4173/Math-Bridge/assets/index-AbB16EuY.css
-http://127.0.0.1:4173/Math-Bridge/assets/index-CrKeS3IZ.js
+http://127.0.0.1:4173/Math-Bridge/assets/index-MKxNdlmj.js
 http://127.0.0.1:4173/Math-Bridge/assets/jua-korean-400-normal-WRlc2lCz.woff2
 http://127.0.0.1:4173/Math-Bridge/assets/lake-D6kTWacF.webp
 http://127.0.0.1:4173/Math-Bridge/assets/missions-53yYVRlX.json

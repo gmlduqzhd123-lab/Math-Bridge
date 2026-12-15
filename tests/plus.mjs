@@ -111,7 +111,7 @@ export async function plus(browser, url, engine = 'chromium') {
   }
 }
 export async function lively(browser, url) {
-  const g = await setup(browser, url, false, true)
+  const g = await setup(browser, url, false, true, undefined, 'block')
   const { page, load, click, size, snap, solve, el } = g
   try {
     await load()
@@ -129,6 +129,23 @@ export async function lively(browser, url) {
     assert.match(await demo.innerText(), /\+2/)
     await click('slot-1')
     await click('undo')
+    // Force playback to start after the normal 3.1 s caption timeout.
+    const clip = '**/h-S12-*.mp3'
+    await page.route(clip, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 3600))
+      await route.continue()
+    })
+    await click('sound')
+    const response = page.waitForResponse(clip, { timeout: 10000 })
+    await click('read-horizontal')
+    assert.ok((await response).ok())
+    const highlight = page.locator('.read-horizontal .horizontal.speaking')
+    assert.ok(await highlight.isVisible())
+    assert.match(await page.locator('.toast').innerText(), /12/)
+    await highlight.waitFor({ state: 'detached', timeout: 10000 })
+    await page.locator('.toast').waitFor({ state: 'detached' })
+    await click('sound')
+    console.log('PASS 음성 3.6초 지연 시 읽는 줄과 자막 유지 및 종료 후 복원')
     const styles = []
     for (const i of [0, 12, 24, 36, 48]) {
       const m = list[i]
