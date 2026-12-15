@@ -1054,3 +1054,11 @@ dialog.big {
     translate: 0 4px;
   }
 }
+
+/* 엽쌤 공통: 첫 화면 오른쪽 위 설치·QR, 하단 문구 */
+.home .top-actions { align-items: center; }
+.ys-pill { font: inherit; font-family: inherit; font-weight: 800; font-size: 15px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 2px solid #ffffffcc; background: #fff6dce6; color: #00454a; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 0 #00303480; }
+.ys-pill:hover { background: #fff; }
+.ys-credit { margin: 6px 0 0; text-align: center; font-size: 12px; color: #ffffffd9; text-shadow: 0 1px 2px #0008; }
+.ys-credit a { color: inherit; }
+@media (max-width: 600px) { .ys-wide { display: none; } .ys-pill { padding: 0 10px; font-size: 13px; } }
