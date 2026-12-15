@@ -1,6 +1,6 @@
 http://127.0.0.1:4173/Math-Bridge/
-http://127.0.0.1:4173/Math-Bridge/assets/index-DJKyGUfl.css
-http://127.0.0.1:4173/Math-Bridge/assets/index-Ckj_ygvT.js
+http://127.0.0.1:4173/Math-Bridge/assets/index-BPzav5lX.css
+http://127.0.0.1:4173/Math-Bridge/assets/index-BxE94oTN.js
 http://127.0.0.1:4173/Math-Bridge/assets/missions-53yYVRlX.json
 http://127.0.0.1:4173/Math-Bridge/assets/teaching-DU5ZoM33.json
 http://127.0.0.1:4173/Math-Bridge/assets/nunito-latin-900-normal-BVB1fGs6.woff2
@@ -8,4 +8,4 @@ http://127.0.0.1:4173/Math-Bridge/assets/grain-1RIVoFoZ.svg
 http://127.0.0.1:4173/Math-Bridge/assets/otter-OlWkHgzr.png
 http://127.0.0.1:4173/Math-Bridge/assets/forest-BADbqo4A.png
 http://127.0.0.1:4173/Math-Bridge/assets/jua-korean-400-normal-WRlc2lCz.woff2
-PASS 1024×768 · 지도 및 04번 새로고침, 원화 2개 정상, 경로 오류 0
+PASS 1024×768 · 지도 및 04번 새로고침, 가운데 4 복원, 힌트 2단계, 원화 2개 정상, 경로 오류 0, dist 바이트 일치

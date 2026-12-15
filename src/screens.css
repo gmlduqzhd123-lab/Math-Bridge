@@ -1020,30 +1020,6 @@ dialog.big {
 .crossing .rule {
   background: #cbffb7;
 }
-.crossing div.bridge {
-  animation: join 0.3s 0.25s both;
-}
-.crossing .pos0 {
-  animation: light 0.4s 0.55s both;
-}
-.crossing .pos1 {
-  animation: light 0.4s 0.92s both;
-}
-.crossing .pos2 {
-  animation: light 0.4s 1.29s both;
-}
-.crossing:not(.arrived) .otter {
-  animation: depart 0.3s 0.7s both;
-}
-.arrived .otter {
-  left: auto;
-  right: 2%;
-  animation: arrival 0.29s ease-out;
-}
-.arrived .silk {
-  animation: wave 0.16s infinite alternate;
-  transform-origin: 40px 30px;
-}
 @keyframes join {
   from {
     filter: brightness(0.9);
@@ -1061,22 +1037,6 @@ dialog.big {
   65%,
   100% {
     filter: brightness(1.2) drop-shadow(0 0 14px #fff927);
-  }
-}
-@keyframes depart {
-  to {
-    opacity: 0;
-    translate: 6cqw -1cqh;
-  }
-}
-@keyframes arrival {
-  from {
-    opacity: 0;
-    translate: -4cqw -2cqh;
-  }
-  to {
-    opacity: 1;
-    translate: 0;
   }
 }
 @keyframes wave {

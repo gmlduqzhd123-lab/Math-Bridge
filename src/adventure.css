@@ -1,0 +1,258 @@
+.map-world .map-summary {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.64em;
+}
+.map-world .trail {
+  position: relative;
+  width: min(96%, 1340px);
+  gap: clamp(32px, 5vh, 78px);
+  padding: 1em 0;
+}
+.pathway {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 2px #23221a99);
+}
+.bright-path {
+  filter: drop-shadow(0 0 8px #fff961);
+}
+.trail .stops:before,
+.trail h2:before,
+.trail h2:after {
+  display: none;
+}
+.trail .stops {
+  position: relative;
+  width: 75%;
+  gap: 5%;
+  margin-right: 2.5%;
+  align-items: center;
+}
+.zone1 .stops {
+  direction: rtl;
+}
+.trail .stop {
+  direction: ltr;
+  justify-self: center;
+  width: 100%;
+  max-width: 205px;
+  border-radius: 36px 36px 20px 20px;
+  padding: 0.37em 0.12em 0.46em;
+  min-height: 5.1em;
+  isolation: isolate;
+  gap: 0.12em;
+  background: linear-gradient(175deg, #fffbd4, #ffe8b0 72%, #ffcf7b);
+  transition: filter 0.15s;
+}
+.trail .stop.done {
+  background: linear-gradient(170deg, #f7ffbd, #c7fbbe 80%, #88d89b);
+}
+.stop:nth-child(even) {
+  transform: translateY(0.53em);
+}
+.stop:nth-child(odd) {
+  transform: translateY(-0.53em);
+}
+.trail h2 {
+  width: 21%;
+  padding: 0.46em 0.3em;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.15em;
+  transform: rotate(-3deg);
+}
+.trail .zone1 h2 {
+  transform: rotate(2deg);
+}
+.crest {
+  width: 2.1em;
+  aspect-ratio: 100/110;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 1px #52270d44);
+}
+.trail .stop strong {
+  width: 2.3em;
+  padding: 0.08em 0;
+  border-radius: 26px;
+  color: white;
+  background: #97500d;
+  box-shadow: inset 0 2px 1px #4f230b88;
+  font-size: 1.17em;
+}
+.zone1 .stop strong {
+  background: #086338;
+}
+.zone2 .stop strong {
+  background: #00637a;
+}
+.stop.current {
+  outline: 4px solid #fff574;
+  outline-offset: 3px;
+}
+.stop .traveler {
+  position: absolute;
+  width: 50%;
+  max-width: 95px;
+  left: -21%;
+  top: -26%;
+  margin: 0;
+  z-index: 1;
+  filter: drop-shadow(0 4px 1px #49291160);
+}
+.stop .traveler img {
+  width: 100%;
+  display: block;
+}
+.stop .traveler .fallback {
+  font-size: 1.8em;
+}
+.stop.current:focus-visible {
+  outline-color: #4722af;
+}
+.stop .flag {
+  z-index: 2;
+}
+.trail .stop small {
+  font-size: max(16px, 0.72em);
+}
+.map-world .nav {
+  z-index: 1;
+}
+.badges {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6em;
+}
+.badges section {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  border: 2px dashed #bc8b47;
+  border-radius: 22px;
+  padding: 0.55em 0.25em;
+  background: #f8e4b7;
+}
+.badges .earned {
+  border: 2px solid #de9d32;
+  background: linear-gradient(#fffbe8, #ffe497);
+  box-shadow: inset 0 0 0 3px #fff7d9;
+}
+.badges .crest {
+  width: clamp(68px, 9vmin, 120px);
+}
+.badges .waiting .crest {
+  filter: grayscale(1);
+  opacity: 0.72;
+}
+.badges p {
+  font-size: max(16px, 0.72em);
+  margin: 0;
+}
+.badges h3 {
+  font-size: 1em;
+}
+.badge-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  justify-content: center;
+}
+.badge-banner button {
+  font-size: max(16px, 0.84em);
+  padding: 0.16em 0.68em;
+}
+.badge-banner .crest {
+  width: 2em;
+}
+.map-summary button {
+  font-size: 0.88em;
+}
+@media (max-width: 850px), (max-aspect-ratio: 1/1) {
+  .map-world .trail {
+    gap: 28px;
+    padding-top: 0;
+  }
+  .trail .zone {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .trail h2 {
+    width: max-content;
+    padding: 0.2em 0.8em;
+    font-size: 18px;
+  }
+  .trail h2 .crest {
+    width: 1.6em;
+  }
+  .trail .stops {
+    width: 97%;
+    margin: 0;
+    gap: 3%;
+  }
+  .trail .stop {
+    border-radius: 21px 21px 12px 12px;
+    min-height: 111px;
+  }
+  .trail .stop small {
+    font-size: 15px;
+    white-space: normal;
+  }
+  .stop .traveler {
+    left: -7%;
+    top: -22%;
+    width: 49%;
+  }
+  .map-world .map-summary {
+    gap: 9px;
+  }
+  .map-world .map-summary button {
+    font-size: 16px;
+  }
+  .trail .stop .flag {
+    right: -0.23em;
+    top: -0.5em;
+  }
+}
+@media (max-width: 570px) {
+  .badges {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .trail .stops {
+    gap: 2.4%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .trail .stop small {
+    font-size: 14px;
+    gap: 0;
+  }
+  .trail .stop small .bridge {
+    display: none;
+  }
+  .trail .stop {
+    min-height: 108px;
+    white-space: normal;
+  }
+  .trail .stop span {
+    font-size: 15px;
+  }
+  .map-world .map-summary {
+    gap: 6px;
+  }
+  .map-world .map-summary > span {
+    font-size: 15px;
+  }
+  .map-world .map-summary button {
+    font-size: 16px;
+    padding: 0.36em 0.58em;
+  }
+  .trail .stop .traveler {
+    left: -9%;
+    top: -20%;
+  }
+}

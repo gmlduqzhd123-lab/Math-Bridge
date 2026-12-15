@@ -1,11 +1,21 @@
+import { bindInk, newDemo, prompts, teacherPanel, type Demo } from './teacher.ts'
+import { badges, journal, mountTrail } from './adventure.ts'
+import { aids, expression } from './learning.ts'
+import { axes } from './rules.ts'
 import './style.css'
 import './screens.css'
+import './inplay.css'
+import './motion.css'
+import './classroom.css'
+import './adventure.css'
+import { enableDrag } from './drag.ts'
 import missionsUrl from '../sudari-spec/data/missions.json?url'
 import notesUrl from '../sudari-spec/data/teaching.json?url'
 import { icon } from './art.ts'
 import { move, undoMove } from './board.ts'
 import { hint2, validate, type Notes } from './content.ts'
-import { btn, play, type PlayOptions } from './play.ts'
+import { play, type PlayOptions } from './play.ts'
+import { btn } from './controls.ts'
 import { editing, fresh, hint, startAttempt, submit, totals, type Mode, type Progress } from './progress.ts'
 import type { Mission } from './rules.ts'
 import { crossing, handleImageFailure, tone } from './scene.ts'
@@ -15,7 +25,10 @@ import {
   examples,
   explain,
   home,
+  mini,
+  proof,
   mapView,
+  modeNames,
   problemBtn,
   problemInfo,
   result,
@@ -24,6 +37,14 @@ import {
 } from './views.ts'
 
 const main = document.querySelector('main')!
+const demoBoards = new Map<string, Demo>()
+let detachInk = () => {}
+let detachTrail = () => {}
+let unlocked: ReturnType<typeof badges> = []
+const cancelDrag = enableDrag(main, (value, to) => {
+  if (screen !== 'play' || !editing(p) || options.crossing || dialog.open) return
+  if (move(mission, p, value, to)) afterMove(to === null ? 'tile-' + value : 'slot-' + to)
+})
 const dialog = document.querySelector('dialog')!
 const live = document.getElementById('live')!
 document.addEventListener('error', handleImageFailure, true)
@@ -35,19 +56,27 @@ let mode: Mode = 'pair',
 let review: { m: Mission; p: Progress; mode: Mode } | null = null
 let stage = 0,
   opener = '',
-  trigger = '',
-  hideFeedback = false
+  trigger = ''
 let cancelScene = () => {},
   toastTimer = 0
 const options: PlayOptions = {
   sound: false,
   selected: null,
   teacher: false,
+  shade: 0,
   large: false,
   clueIndex: 0,
   message: '',
   crossing: false,
   arrived: false,
+  placed: false,
+  pair: false,
+  aid: 0,
+  alternate: false,
+  tip: '',
+  zoneWin: false,
+  tipLevel: 1,
+  hideFeedback: false,
 }
 const actionOf = (el: Element | null) => el?.closest('button')?.dataset.act
 const focus = (a?: string, root: Element = main) => {
@@ -62,6 +91,10 @@ function say(text: string) {
   })
 }
 function modal(label: string, inner: string, cls = '', target?: string) {
+  if (options.tip) {
+    options.tip = ''
+    draw()
+  }
   if (!dialog.open) opener = trigger || actionOf(document.activeElement) || ''
   dialog.removeAttribute('aria-describedby')
   dialog.className = cls
@@ -73,6 +106,7 @@ function modal(label: string, inner: string, cls = '', target?: string) {
 function close() {
   if (!dialog.open) return
   dialog.close()
+  dialog.replaceChildren()
   focus(opener)
   review = null
 }
@@ -95,23 +129,42 @@ function save() {
   if (!blocked && store.blocked) problem()
 }
 function clearTransient() {
+  cancelDrag()
   cancelScene()
   clearTimeout(toastTimer)
   Object.assign(options, { selected: null, message: '', clueIndex: 0, crossing: false, arrived: false })
-  hideFeedback = false
+  options.hideFeedback = false
+  options.tip = ''
+  options.placed = false
+  options.tipLevel = 1
   stage = 0
 }
 function draw(target?: string, goTop = false) {
+  cancelDrag()
+  detachInk()
+  detachTrail()
+  detachInk = detachTrail = () => {}
+  options.zoneWin = unlocked.some((b) => b.index >= 1 && b.index <= 3)
   options.sound = store.data.settings.sound
+  options.pair = !options.teacher && mode === 'pair'
+  options.aid = store.data.settings.aid
+  options.alternate = store.data.settings.alternate
   document.body.classList.toggle('reduced', store.data.settings.reduced)
   let view = ''
   if (screen === 'home') view = home(store, list)
   else if (screen === 'map') view = mapView(store, list, mode)
   else if (screen === 'activity') view = activity(store, list)
   else if (editing(p) || options.crossing) view = play(mission, p, options)
-  else view = result(mission, p, mode, stage, options.teacher, totals(store.data.recordsByMode[mode]))
+  else
+    view = result(mission, p, mode, stage, options.teacher, totals(store.data.recordsByMode[mode]), unlocked)
+  main.style.setProperty('--ambient', String(-performance.now() / 1000) + 's')
   main.innerHTML = view + problemBtn(store)
-  if (hideFeedback) main.querySelector('.feedback')?.remove()
+  if (options.placed && target?.startsWith('slot-'))
+    main.querySelector(`[data-act="${target}"]`)?.classList.add('just-placed')
+  options.placed = false
+
+  const trail = main.querySelector<HTMLElement>('.trail')
+  if (trail) detachTrail = mountTrail(trail)
   const jump = main.querySelector<HTMLSelectElement>('#jump')
   if (jump) {
     jump.innerHTML = list
@@ -119,30 +172,40 @@ function draw(target?: string, goTop = false) {
       .join('')
     jump.onchange = () => go('teacher/' + jump.value)
   }
+  const canvas = main.querySelector<HTMLCanvasElement>('.ink')
+  if (canvas && options.demo) detachInk = bindInk(canvas, options.demo)
   if (!dialog.open) focus(target)
   if (goTop) window.scrollTo(0, 0)
 }
 function message(text: string) {
   options.message = text
-  main.querySelector('.toast')?.remove()
-  const toast = document.createElement('div')
-  toast.className = 'toast'
-  toast.textContent = text
-  main.querySelector('.scene,.sheet')?.append(toast)
+  if (main.querySelector('.scene')) {
+    options.tip = ''
+    draw(trigger)
+  } else {
+    main.querySelector('.toast')?.remove()
+    const toast = document.createElement('div')
+    toast.className = 'toast'
+    toast.textContent = text
+    main.querySelector('.scene,.sheet')?.append(toast)
+  }
   say(text)
   clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => {
     options.message = ''
-    main.querySelector('.toast')?.remove()
+    if (main.querySelector('.scene .toast')) draw(actionOf(document.activeElement))
+    else main.querySelector('.toast')?.remove()
   }, 3100)
 }
 function route() {
+  unlocked = []
   const [view, who, id] = location.hash.slice(1).split('/')
   const prev = options.teacher
   const current = list.find((m) => m.id === (view === 'teacher' ? who : id))
   close()
   clearTransient()
   options.teacher = false
+  options.demo = undefined
   mode = store.data.activeMode
   screen = 'home'
   if ((view === 'play' || view === 'map') && modes.includes(who as Mode)) {
@@ -160,8 +223,17 @@ function route() {
     screen = 'play'
     options.teacher = true
     mission = current
-    p = fresh(mission)
+    const demo = demoBoards.get(mission.id) ?? newDemo(mission)
+    demo.writing = null
+    demo.reveal = 0
+    demoBoards.set(mission.id, demo)
+    options.demo = demo
+    p = demo.boards[demo.active]
   } else if (view === 'activity') screen = 'activity'
+  if (prev && !options.teacher) {
+    demoBoards.clear()
+    options.shade = 0
+  }
   document.title =
     (screen === 'play'
       ? title(mission)
@@ -185,6 +257,14 @@ function finish() {
   draw(undefined, true)
   say(main.querySelector('h1')?.textContent || '다리를 이었어요')
 }
+function afterMove(target: string) {
+  clearTransient()
+  if (options.pair) p.turn = (p.turn ?? (p.phase === 'retry' ? 2 : 1)) === 1 ? 2 : 1
+  options.placed = true
+  if (!options.teacher) save()
+  draw(target)
+  if (options.sound) tone()
+}
 function playAction(a: string) {
   if (options.crossing) {
     if (a === 'skip') finish()
@@ -192,12 +272,6 @@ function playAction(a: string) {
   }
   const persist = () => {
     if (!options.teacher) save()
-  }
-  const changed = (target: string) => {
-    clearTransient()
-    persist()
-    draw(target)
-    if (options.sound) tone()
   }
   if (a.startsWith('tile-') || a.startsWith('slot-') || a === 'return') {
     const tile = a.startsWith('tile-')
@@ -209,7 +283,7 @@ function playAction(a: string) {
     }
     const selected = options.selected
     if (selected !== null && !tile && value !== selected) {
-      if (move(mission, p, selected, index)) changed(index === null ? 'tile-' + selected : a)
+      if (move(mission, p, selected, index)) afterMove(index === null ? 'tile-' + selected : a)
       return
     }
     if (value === null) {
@@ -222,21 +296,23 @@ function playAction(a: string) {
     return
   }
   if (a === 'undo') {
-    if (undoMove(p)) changed('undo')
+    if (undoMove(p)) afterMove('undo')
     return
   }
   if (a === 'dismiss') {
-    main.querySelector('.feedback')?.remove()
-    hideFeedback = true
-    focus('check')
+    options.hideFeedback = true
+    draw('check')
     return
   }
   if (a === 'clue') {
     options.clueIndex = 1 - options.clueIndex
     draw(a)
-    say(main.querySelector('.feedback p')!.textContent!)
+    say(main.querySelector('.feedback p:last-of-type')!.textContent!)
   }
   if (a === 'check') {
+    options.tip = ''
+    const records = store.data.recordsByMode[mode]
+    const previous = badges(records)
     const outcome = submit(mission, p)
     if (outcome === 'incomplete') {
       message(`아직 ${p.board.filter((v) => v === null).length}칸이 비어 있어요.`)
@@ -246,11 +322,12 @@ function playAction(a: string) {
     options.selected = null
     if (outcome !== 'duplicate') persist()
     if (outcome !== 'success') {
-      hideFeedback = false
+      options.hideFeedback = false
       draw(a)
       say(main.querySelector('.feedback')?.textContent || '')
       return
     }
+    unlocked = options.teacher ? [] : badges(records).filter((b, i) => b.done && !previous[i].done)
     if (options.sound) tone(true)
     if (store.data.settings.reduced) {
       finish()
@@ -258,25 +335,43 @@ function playAction(a: string) {
     }
     options.crossing = true
     draw('skip')
-    cancelScene = crossing(() => {
-      options.arrived = true
-      main.querySelector('.scene')?.classList.add('arrived')
-    }, finish)
+    cancelScene = crossing(
+      () => {
+        options.arrived = true
+        main.querySelector('.scene')?.classList.add('arrived')
+      },
+      finish,
+      p.phase === 'practiceResult',
+    )
     return
   }
   if (a === 'hint' || a === 'hint-next') {
-    const t = notes[mission.id],
-      reviewing = p.hintStep === 2
+    const t = notes[mission.id]
     hint(p)
     persist()
     const body = p.hintStep === 1 ? t.hint1 : hint2(mission, p, t)
-    modal(
-      p.hintStep + '단계 힌트',
-      `${reviewing ? `<p>1단계 · ${t.hint1}</p>` : ''}<p id="hint-text" role="status"></p><div class="actions">${p.hintStep === 1 ? btn('hint-next', '2단계 힌트', 'honey') : ''}${btn('close', '판으로', 'teal')}</div>`,
-    )
-    dialog.querySelector('#hint-text')!.textContent = body
-    draw()
+    options.tipLevel = p.hintStep === 1 ? 1 : 2
+    options.tip = body
+    options.message = ''
+    draw(p.hintStep === 1 ? 'hint-next' : 'close')
+    say(p.hintStep + '단계 힌트. ' + options.tip)
+    return
   }
+  if (a === 'hint-prev') {
+    options.tip = notes[mission.id].hint1
+    options.tipLevel = 1
+    draw('hint-next')
+    say('1단계 힌트. ' + options.tip)
+    return
+  }
+  if (a === 'first-look' && p.first)
+    modal(
+      '첫 풀이 · ' + title(mission),
+      mini(p.first) +
+        proof(mission, p.first) +
+        '<p>가운데 수를 바꿔 두 길을 다시 완성해 보세요.</p>' +
+        btn('close', '도전 이어가기', 'teal'),
+    )
   if (a === 'reset')
     modal(
       '판 다시 놓기',
@@ -285,8 +380,14 @@ function playAction(a: string) {
   if (a === 'reset-yes' || a === 'practice' || a === 'retry' || a === 'original') {
     close()
     clearTransient()
-    if (options.teacher) p = fresh(mission)
-    else if (a === 'original') {
+    unlocked = []
+    if (options.demo) {
+      const d = options.demo
+      p = fresh(mission)
+      d.boards[d.active] = p
+      d.notes[d.active] = []
+      d.focus = null
+    } else if (a === 'original') {
       p.phase = p.second ? 'compare' : 'firstResult'
       p.board = (p.second || p.first)!.slice()
       p.undo = []
@@ -298,7 +399,11 @@ function playAction(a: string) {
     persist()
     draw(undefined, true)
     if (a === 'retry')
-      message(mode === 'pair' ? '이번에는 가로와 세로를 바꿔요.' : '다른 가운데 수로 도전해 보세요.')
+      message(
+        mode === 'pair'
+          ? '이번에는 가로와 세로를 바꿔요. 다른 가운데 수를 찾으세요.'
+          : '다른 가운데 수로 도전해 보세요.',
+      )
   }
   if (a === 'next') {
     const next = list[Number(mission.id)]
@@ -325,8 +430,12 @@ function settings() {
   const d = store.data.settings
   modal(
     '놀이 설정',
-    `<div class="actions">${btn('audio', icon(d.sound ? 'sound' : 'mute') + (d.sound ? '소리 켜짐' : '소리 꺼짐'), 'cream', '', `aria-pressed="${d.sound}"`)}
+    `<fieldset class="assist-config"><legend>학습 도움</legend><div class="actions">${aids.map((label, i) => btn('aid-' + i, label, i === d.aid ? 'teal' : 'cream', '', `aria-pressed="${i === d.aid}"`)).join('')}</div>
+    <p>${['확인을 누를 때 두 규칙을 검사해요.', '놓은 숫자로 두 식을 만들어요.', '현재 합과 차이, 계산값도 표시해요.'][d.aid]}</p>
+    ${btn('alternate', '번갈아 놓기 ' + (d.alternate ? '켬' : '끔'), d.alternate ? 'teal' : 'cream', '', `aria-pressed="${d.alternate}"`)}
+    <p>짝과 도전에서 한 수마다 다음 친구를 알려요.</p></fieldset><div class="actions">${btn('audio', icon(d.sound ? 'sound' : 'mute') + (d.sound ? '소리 켜짐' : '소리 꺼짐'), 'cream', '', `aria-pressed="${d.sound}"`)}
  ${btn('motion', '동작 줄이기 ' + (d.reduced ? '켬' : '끔'), 'cream', '', `aria-pressed="${d.reduced}"`)}
+ ${btn('fullscreen', document.fullscreenElement ? '전체 화면 종료' : '전체 화면', 'teal')}
  ${btn('help', '놀이 방법', 'teal')}
  ${screen === 'play' && editing(p) ? btn('reset', '판 다시 놓기', 'honey') : ''}
  ${screen === 'play' && p.phase === 'practice' ? btn('original', '저장한 풀이 보기') : ''}
@@ -340,12 +449,94 @@ function questionDialog() {
     `<p>${r.m.question}</p>${explain(r.p, r.mode)}${btn('resume-' + r.mode + '-' + r.m.id, '다리 열기', 'teal')}`,
   )
 }
+function demoAction(a: string, d: Demo) {
+  const showPanel = () => modal('수업 도구', teacherPanel(d, options.shade), 'workshop')
+  switch (a) {
+    case 'teach':
+      showPanel()
+      return true
+    case 'shade':
+      options.shade = (options.shade + 1) % 3
+      draw()
+      showPanel()
+      focus('shade', dialog)
+      return true
+    case 'focus-h':
+    case 'focus-v':
+    case 'focus-none':
+      d.focus = a === 'focus-h' ? 'horizontal' : a === 'focus-v' ? 'vertical' : null
+      break
+    case 'pen':
+    case 'eraser':
+    case 'highlighter':
+      d.writing = a
+      break
+    case 'ink-undo':
+      d.notes[d.active].pop()
+      break
+    case 'ink-clear':
+      d.notes[d.active] = []
+      break
+    case 'pen-end':
+      d.writing = null
+      break
+    case 'reveal':
+      d.reveal = Math.min(d.reveal + 1, mission.lockedCenter ? 4 : 5)
+      break
+    case 'reveal-prev':
+      d.reveal = Math.max(0, d.reveal - 1)
+      break
+    case 'reveal-all':
+      d.reveal = mission.lockedCenter ? 4 : 5
+      break
+    case 'reveal-end':
+      d.reveal = 0
+      break
+    case 'prompts':
+      modal('발문 카드 · ' + title(mission), prompts(mission))
+      return true
+    case 'boards':
+      modal(
+        '두 판 비교 · ' + title(mission),
+        `<div class="solutions">${d.boards.map((item, i) => `<section>${btn('board-' + (i ? 'b' : 'a'), (i ? 'B' : 'A') + '판 편집', 'teal')}${mini(item.board)}${axes.map((axis) => `<p>${axis === 'horizontal' ? '가로' : '세로'}　${expression(mission, axis, item.board, true)}</p>`).join('')}</section>`).join('')}</div>`,
+        'big',
+      )
+      return true
+    case 'board-a':
+    case 'board-b':
+    case 'edit-demo':
+      d.active = a === 'edit-demo' ? d.active : a === 'board-b' ? 1 : 0
+      p = d.boards[d.active]
+      if (!editing(p)) {
+        p.phase = 'play'
+        p.first = null
+        p.checked = false
+      }
+      break
+    default:
+      return false
+  }
+  close()
+  clearTransient()
+  draw(a)
+  return true
+}
 function handle(a: string) {
   if (a === 'close') {
+    if (!dialog.open && options.tip) {
+      options.tip = ''
+      draw('hint')
+      return
+    }
     close()
     return
   }
   if (options.crossing && !['skip', 'map', 'home', 'exit', 'sound'].includes(a)) return
+  if (options.demo && demoAction(a, options.demo)) return
+  if (a === 'journal') {
+    modal('모험 수첩 · ' + modeNames[mode], journal(store.data.recordsByMode[mode]), 'big')
+    return
+  }
   if (a === 'home' || a === 'exit') {
     go('home', options.teacher)
     return
@@ -432,6 +623,16 @@ function handle(a: string) {
       )
     return
   }
+  if (a.startsWith('aid-') || a === 'alternate') {
+    const settingsData = store.data.settings
+    if (a === 'alternate') settingsData.alternate = !settingsData.alternate
+    else settingsData.aid = Number(a.slice(-1))
+    save()
+    draw()
+    settings()
+    focus(a, dialog)
+    return
+  }
   if (a === 'sound' || a === 'audio' || a === 'motion') {
     const d = store.data.settings
     if (a === 'motion') d.reduced = !d.reduced
@@ -452,6 +653,20 @@ function handle(a: string) {
     }
     return
   }
+  if (a === 'fullscreen') {
+    close()
+    const task = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen?.()
+    const fail = () =>
+      modal(
+        '전체 화면 안내',
+        '<p>이 브라우저는 전체 화면 전환을 지원하지 않아요. 브라우저의 전체 화면 메뉴를 이용해 주세요.</p>',
+      )
+    if (task) void task.catch(fail)
+    else fail()
+    return
+  }
   if (a === 'settings' || a === 'menu') {
     settings()
     return
@@ -459,7 +674,7 @@ function handle(a: string) {
   if (a === 'help') {
     modal(
       '놀이 방법',
-      `<p>숫자를 한 번, 옮길 칸을 한 번 눌러요. 놓인 숫자끼리 바꾸거나 받침대로 돌려보낼 수도 있어요.</p><p>가로는 왼쪽에서 오른쪽으로, 세로는 위에서 아래로 읽어요. 가운데 수는 두 줄 모두에 써요.</p><p>두 규칙을 맞춘 다음 ‘다리 확인’을 눌러요. 깃발 미션에서는 다른 가운데로 한 번 더 풀어 보세요.</p><p>짝과 함께라면 가로와 세로를 하나씩 맡고 가운데는 의논해요.</p>${btn('close', '알겠어요', 'honey')}`,
+      `<p>숫자를 한 번, 옮길 칸을 한 번 눌러요. 숫자를 끌어서 놓아도 돼요. 놓인 숫자끼리 바꾸거나 받침대로 돌려보낼 수도 있어요.</p><p>가로는 왼쪽에서 오른쪽으로, 세로는 위에서 아래로 읽어요. 가운데 수는 두 줄 모두에 써요.</p><p>두 규칙을 맞춘 다음 ‘다리 확인’을 눌러요. 깃발 미션에서는 다른 가운데로 한 번 더 풀어 보세요.</p><p>짝과 함께라면 가로와 세로를 하나씩 맡고 가운데는 의논해요.</p>${btn('close', '알겠어요', 'honey')}`,
     )
     return
   }
@@ -474,6 +689,18 @@ document.addEventListener('click', (e) => {
   }
 })
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !dialog.open && options.tip && options.selected === null) {
+    handle('close')
+    return
+  }
+  if (e.key === 'Escape' && !dialog.open && options.demo?.writing) {
+    handle('pen-end')
+    return
+  }
+  if (e.key === 'Escape' && !dialog.open && options.demo?.reveal) {
+    handle('reveal-end')
+    return
+  }
   if (e.key === 'Escape' && !dialog.open && options.selected !== null) {
     options.selected = null
     draw(actionOf(document.activeElement))

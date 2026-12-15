@@ -36,27 +36,30 @@ PASS 입력 자료 검증만 실행 { total: 26040, wins: 183, flags: 9 }
 11 두 배수의 만남 유효 배치 96 대표 해 24 가운데 6/12
 12 마지막 다리 유효 배치 6 대표 해 3 가운데 3/6
 PASS 앱 판정 함수 대조 { total: 26040, wins: 183, flags: 9 }
-✔ 원본과 앱의 타일, 규칙, 발문 및 24개 힌트 일치 (67.4242ms)
-✔ T01/T03 고정·회수·교환·실행 취소와 타일 보존, 이력 50수 (8.1104ms)
-✔ T04–T07 미완성, 연속 제출 방지, 재도전, 실제 변화량 (1.3467ms)
-✔ T08 가운데만 고정한 둘째 힌트와 재도전 예외 (0.7369ms)
-✔ T09/T14 모든 미션 완료·깃발·연습 시 원본과 통계 보존 (2.2131ms)
-✔ T10/T12 부분 복원, 손상된 값 격리 및 명시적 초기화, 저장 실패 시 보존 (1.6507ms)
-ℹ tests 6
+✔ 원본과 앱의 타일, 규칙, 발문 및 24개 힌트 일치 (61.2458ms)
+✔ T01/T03 고정·회수·교환·실행 취소와 타일 보존, 이력 50수 (6.7135ms)
+✔ T04–T07 미완성, 연속 제출 방지, 재도전, 실제 변화량 (0.6936ms)
+✔ T08 가운데만 고정한 둘째 힌트와 재도전 예외 (0.2334ms)
+✔ T09/T14 모든 미션 완료·깃발·연습 시 원본과 통계 보존 (1.1225ms)
+✔ T10/T12 부분 복원, 손상된 값 격리 및 명시적 초기화, 저장 실패 시 보존 (1.0584ms)
+✔ 학습 도움은 선택한 규칙만 풀이하고 비교 단계마다 한 줄만 공개한다 (7.9999ms)
+✔ 배지 6개는 첫 풀이와 다른 가운데 기록으로 다시 계산한다 (6.4893ms)
+✔ 기존 저장 파일은 도움 끔으로 열고 새 설정과 짝 차례는 복원한다 (0.624ms)
+ℹ tests 9
 ℹ suites 0
-ℹ pass 6
+ℹ pass 9
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 304.043
+ℹ duration_ms 285.9167
 
 > sudari-forest@1.0.0 build
 > tsc --noEmit && vite build
 
 vite v7.3.8 building client environment for production...
 transforming...
-✓ 18 modules transformed.
+✓ 28 modules transformed.
 rendering chunks...
 computing gzip size...
 dist/assets/paw-Dv08FlKM.svg                            0.38 kB │ gzip:  0.23 kB
@@ -70,20 +73,22 @@ dist/assets/nunito-latin-900-normal-BVB1fGs6.woff2     16.68 kB
 dist/assets/jua-korean-400-normal-WRlc2lCz.woff2      368.17 kB
 dist/assets/otter-OlWkHgzr.png                      1,692.15 kB
 dist/assets/forest-BADbqo4A.png                     2,754.29 kB
-dist/assets/index-DJKyGUfl.css                         29.23 kB │ gzip:  8.94 kB
-dist/assets/index-Ckj_ygvT.js                          36.63 kB │ gzip: 14.80 kB
-✓ built in 355ms
+dist/assets/index-BPzav5lX.css                         55.40 kB │ gzip: 15.16 kB
+dist/assets/index-BxE94oTN.js                          58.85 kB │ gzip: 23.76 kB
+✓ built in 421ms
 
 > sudari-forest@1.0.0 e2e
 > node tests/browser.mjs
 
-검증 주소 http://127.0.0.1:59006/sudari-1797339617849/
+검증 주소 http://127.0.0.1:63071/sudari-1797341157348/
 Chromium 159.0.8154.6
 PASS chromium T08 T16 6개 화면, 터치·힌트·복합식·두 자리 수·두 줄 오답
 PASS T13 키보드 Tab, Enter, Space, Esc 단독으로 두 모드 완료, 소리·동작 설정
 PASS T12 손상 격리·복구, 읽기/쓰기 차단, 메모리 내보내기, 삭제 실패
 PASS T15 잘못된 JSON 재시도 및 두 원화 개별 누락 시 복구
 PASS 연출 중 새로고침 및 지도 이동 후 결과 보존·중복 없음
+PASS 고정 받침대, 마우스·터치 드래그, 힌트 중 조작, 도움 3단계, 짝 교대, 전체 화면, 모드별 배지
+PASS 교사 확대·명도·줄 강조, 판서·지우개·취소, 미션별 A/B판, 단계 공개와 원판 보존, 발문, 시연 격리
 PASS T01–06 T10–12 T16 터치, 교사 시연, 복원, 저장·삭제 및 비교
 PASS T07 T09 T14 12/12 → 9/9, 연습 보존, 전체 내보내기
 WebKit 27.2

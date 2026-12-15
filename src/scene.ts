@@ -22,9 +22,10 @@ export function tone(success = false) {
   }
 }
 
-export function crossing(arrive: () => void, finish: () => void) {
-  const a = setTimeout(arrive, 1650)
-  const b = setTimeout(finish, 2050)
+export function crossing(arrive: () => void, finish: () => void, quick = false) {
+  const pace = quick ? 0.53 : 1
+  const a = setTimeout(arrive, 1650 * pace)
+  const b = setTimeout(finish, 2150 * pace)
   return () => {
     clearTimeout(a)
     clearTimeout(b)

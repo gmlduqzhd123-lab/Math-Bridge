@@ -49,6 +49,11 @@ export async function mainPath(browser, url) {
   assert.match(await content(), /가로 맞아요/)
   assert.match(await content(), /세로 다시 생각해요/)
   assert.equal((await record()).checks, 1)
+  assert.deepEqual(await page.locator('.edge-delta').allTextContents(), ['+3', '+2'])
+  const [lower, upper] = await page
+    .locator('.edge-delta')
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().y))
+  assert(lower - upper > 100)
   await snap('04-wrong')
   await audit('오답')
   await place(6, 4)
@@ -56,14 +61,29 @@ export async function mainPath(browser, url) {
   await el('check').dblclick()
   assert.equal((await record()).checks, 2)
   assert.deepEqual((await record()).first, a)
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.crossing .otter')
+    if (!el) return false
+    const r = el.getBoundingClientRect()
+    const pos = (r.x + r.width / 2) / innerWidth
+    return pos > 0.4 && pos < 0.57
+  })
+  await snap('04-walk')
   await page.waitForSelector('.arrived')
   await snap('04-arrival')
   await page.waitForSelector('.result')
   await snap('04-result')
+  assert.match(await content(), /새싹 탐험가 획득/)
+  await click('journal')
+  assert.equal(await page.locator('.earned').count(), 1)
+  await click('close')
   await click('explain')
   assert((await record()).explained)
   await click('retry')
   assert.match(await content(), /가로와 세로를 바꿔요/)
+  await click('first-look')
+  assert.match(await page.locator('dialog').innerText(), /3 \+ 4 \+ 5 = 12/)
+  await click('close')
   await click('slot-2')
   await click('slot-0')
   await click('check')
@@ -98,6 +118,8 @@ export async function mainPath(browser, url) {
   await click('compare')
   assert.match(await content(), /1 줄어서 양옆의 합은 1 커졌어요/)
   assert.match(await content(), /3 \+ 5 = 8 → 2 \+ 7 = 9/)
+  assert.equal(await page.locator('.change-row').count(), 2)
+  assert.deepEqual(await page.locator('.change-row em').allTextContents(), ['−1', '+1'])
   await audit('비교')
   for (const [w, h] of sizes) {
     await size(w, h)
@@ -167,6 +189,7 @@ export async function campaign(browser, url) {
     await click('open-' + m.id)
     await layout(m.id, true)
     await solve(m.id === '04' ? b : m.qa.examples[0])
+    if (['04', '08', '12'].includes(m.id)) assert.match(await content(), /배지 획득/)
     if (!m.allowNewCenter) assert.equal(await g.el('retry').count(), 0)
     assert((await record(m.id)).first)
     await click('map')
@@ -186,6 +209,13 @@ export async function campaign(browser, url) {
   await layout('완주')
   assert.match(await content(), /깃발 9\/9/)
   assert.equal(await page.locator('.cleared').count(), 3)
+  assert.equal(await page.locator('.pathway g').count(), 11)
+  assert.equal(await page.locator('.current[aria-current=step]').count(), 1)
+  await click('journal')
+  assert.equal(await page.locator('.earned').count(), 6)
+  await snap('journal')
+  await g.audit('모험 수첩')
+  await click('close')
   for (const [id, values] of [
     ['06', [6, 2, 12, 1, 3]],
     ['09', [8, 4, 12, 3, 5]],

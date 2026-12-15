@@ -1,3 +1,4 @@
+import { interaction, teaching } from './upgrade.mjs'
 import { devices, keyboard, recovery, fallback, interrupted } from './edge.mjs'
 import { chromium, webkit } from 'playwright'
 import { serve } from '../scripts/preview.mjs'
@@ -8,9 +9,17 @@ console.log('검증 주소', url)
 const browser = await chromium.launch()
 console.log('Chromium', browser.version())
 try {
-  for (const task of [devices, keyboard, recovery, fallback, interrupted, mainPath, campaign].filter(
-    (task) => process.argv.length < 3 || process.argv.includes(task.name),
-  )) {
+  for (const task of [
+    devices,
+    keyboard,
+    recovery,
+    fallback,
+    interrupted,
+    interaction,
+    teaching,
+    mainPath,
+    campaign,
+  ].filter((task) => process.argv.length < 3 || process.argv.includes(task.name))) {
     try {
       await task(browser, url)
     } catch (e) {

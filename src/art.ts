@@ -34,7 +34,21 @@ export const logo = `<svg class="logo" role="img" aria-label="수다리" viewBox
 <path d="${letters}" stroke="#fff" stroke-width="23"/>
 <path d="${letters}" stroke="url(#cream)" stroke-width="21"/>
 <path fill="#b6ed27" d="M303 42q-3-16-17-14Q259 27 262 7Q293 1 303 21Q313 0 339 6Q340 28 315 28L308 43Z" stroke="#00282a" stroke-width="7"/><path d="M275 14q23 2 30 23 4-17 24-24" stroke="#56800d" stroke-width="3"/></svg>`
-export const backdrop = `<img class="forest" alt="" src="${forest}" draggable="false" fetchpriority="high">`
+const riverLight = `<div class="ambience" aria-hidden="true"><i class="waterfall"></i>${[
+  [29, 34],
+  [70, 38],
+  [22, 65],
+  [63, 67],
+  [33, 74],
+  [55, 25],
+  [39, 57],
+  [76, 59],
+]
+  .map(([x, y], i) => `<i class="glint" style="left:${x}%;top:${y}%;--delay:${i * 0.83}s"></i>`)
+  .join(
+    '',
+  )}${[0, 1].map((i) => `<svg class="leaf l${i}" viewBox="0 0 30 30"><path d="M4 25Q1 5 27 3Q28 27 4 25" fill="${i ? '#ffdc40' : '#b6ed43'}" stroke="#65941a"/><path d="M0 29L21 10" stroke="#6d8c1e" stroke-width="2"/></svg>`).join('')}</div>`
+export const backdrop = `<img class="forest" alt="" src="${forest}" draggable="false" fetchpriority="high">${riverLight}`
 export const friend = `<div class="otter" aria-hidden="true"><img src="${otter}" alt="" draggable="false"><span hidden>${icon('paw')}</span></div>`
 export const flag = `<svg class="pole" viewBox="0 0 165 243" aria-hidden="true">
 <defs><linearGradient id="pole"><stop stop-color="#623115"/><stop offset=".24" stop-color="#b06524"/><stop offset=".55" stop-color="#ffc66c"/><stop offset=".8" stop-color="#8f450f"/><stop offset="1" stop-color="#562808"/></linearGradient>

@@ -1,0 +1,118 @@
+.ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 12;
+}
+.ink.writing {
+  cursor: crosshair;
+  touch-action: none;
+  pointer-events: auto;
+}
+.field.demo.shade-1 .forest {
+  filter: saturate(0.38) brightness(0.48);
+}
+.field.demo.shade-2 .forest {
+  filter: saturate(0.7) brightness(1.2);
+}
+.field .fade-line {
+  filter: grayscale(0.55) brightness(0.58);
+}
+.field .focus-line {
+  outline: 4px solid white;
+  outline-offset: -5px;
+  box-shadow: 0 0 22px #ffeb00;
+}
+.tool-label {
+  padding-top: 1em;
+  color: #743300;
+}
+.workshop {
+  width: min(94vw, 720px);
+}
+.workshop .actions,
+.tools {
+  font-size: clamp(16px, 2vmin, 24px);
+}
+.tools button,
+.tools select {
+  padding: 0.26em 0.65em;
+}
+.tools {
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.tools strong {
+  white-space: nowrap;
+  color: white;
+}
+.tools label {
+  flex-shrink: 0;
+}
+.tools button {
+  flex-shrink: 0;
+}
+.tools select {
+  max-width: 24vw;
+}
+.tools button[data-act='pen'] {
+  border-color: #ae2374;
+}
+.tools button[data-act='highlighter'] {
+  border-color: #eca800;
+}
+dialog details {
+  padding: 6px;
+  background: #fff7dd;
+  border-radius: 15px;
+  border: 1px solid #d7b772;
+}
+dialog details summary {
+  cursor: pointer;
+  line-height: 48px;
+}
+@media (max-width: 880px) and (min-height: 541px) {
+  .tools {
+    flex-wrap: wrap;
+    font-size: 16px;
+    gap: 7px;
+  }
+  .tools select {
+    max-width: min(38vw, 180px);
+  }
+  .tools button,
+  .tools select {
+    padding: 0.24em 0.53em;
+  }
+}
+@media (max-width: 550px) {
+  .tools {
+    padding: 5px 2px 10px;
+    gap: 5px;
+  }
+  .tools button,
+  .tools select {
+    padding: 0.22em 0.38em;
+  }
+  .tools select {
+    max-width: 28vw;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 551px) {
+  .tools {
+    height: 64px;
+    font-size: 15px;
+    gap: 5px;
+  }
+  .tools button,
+  .tools select {
+    padding: 0.2em 0.5em;
+  }
+  .tools select {
+    max-width: 19vw;
+  }
+}

@@ -1,0 +1,437 @@
+/* Short, articulated poses on the playfield. Other views keep the still illustration. */
+.scene .otter {
+  aspect-ratio: 1;
+  z-index: 3;
+}
+.scene .otter > img {
+  opacity: 0;
+}
+.scene .otter:has(img[hidden]) .puppet {
+  display: none;
+}
+.puppet {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.puppet .chest {
+  transform-origin: 658px 1085px;
+  animation: breathe 3.8s ease-in-out infinite;
+  animation-delay: var(--ambient);
+}
+.joint-tail {
+  transform-origin: 429px 970px;
+  animation: wag 3.8s ease-in-out infinite;
+  animation-delay: var(--ambient);
+}
+.joint-arm {
+  transform-origin: 952px 658px;
+}
+.joint-far {
+  transform-origin: 808px 1030px;
+}
+.joint-near {
+  transform-origin: 485px 1048px;
+}
+.look {
+  transform-origin: 665px 528px;
+}
+.blink,
+.thinking-face {
+  opacity: 0;
+}
+.blink {
+  animation: blink 5.6s infinite;
+  animation-delay: var(--ambient);
+}
+.choosing .look {
+  transform: rotate(8deg);
+  transition: transform 0.18s;
+}
+.placed .look {
+  animation: nod 0.45s;
+}
+.ponder .look {
+  transform: rotate(-7deg);
+}
+.ponder .thinking-face {
+  opacity: 1;
+}
+.wave-paw .joint-arm,
+.arrived .joint-arm {
+  animation: hello 0.28s 4 alternate;
+}
+.arrived .blink,
+.wave-paw .blink {
+  opacity: 1;
+  animation: none;
+}
+.mood {
+  position: absolute;
+  right: 0;
+  top: -4%;
+  z-index: 2;
+  font-size: clamp(22px, 4cqw, 68px);
+  line-height: 1;
+  color: #fff933;
+  filter: drop-shadow(1px 2px 2px #623210);
+  -webkit-text-stroke: 1.5px #733400;
+}
+.mood .bulb {
+  fill: #ffe24b;
+  stroke: #693509;
+}
+@keyframes blink {
+  0%,
+  48%,
+  52%,
+  100% {
+    opacity: 0;
+  }
+  49%,
+  51% {
+    opacity: 1;
+  }
+}
+@keyframes wag {
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: translateY(-7px) rotate(-0.8deg);
+  }
+}
+@keyframes nod {
+  50% {
+    transform: rotate(6deg) translateY(9px);
+  }
+}
+@keyframes hello {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(13deg);
+  }
+}
+@keyframes stride {
+  0%,
+  100% {
+    transform: translate(-36px, -4px) rotate(-9deg);
+  }
+  25% {
+    transform: translate(0, -49px) rotate(6deg);
+  }
+  50% {
+    transform: translate(39px, -3px) rotate(10deg);
+  }
+  75% {
+    transform: translate(0, 2px);
+  }
+}
+@keyframes walking-tail {
+  to {
+    transform: rotate(8deg);
+  }
+}
+@keyframes walking-body {
+  to {
+    transform: translateY(-15px) rotate(1.5deg);
+  }
+}
+.crossing {
+  --pace: 1;
+}
+.crossing.quick {
+  --pace: 0.53;
+}
+.crossing .otter {
+  --run: calc(0.275s * var(--pace));
+  --wait: calc(0.55s * var(--pace));
+  animation: travel calc(1.1s * var(--pace)) linear var(--wait) forwards;
+}
+.crossing .otter .joint-far,
+.crossing .otter .joint-near {
+  animation: stride var(--run) var(--wait) 4 ease-in-out;
+}
+.crossing .otter .joint-far {
+  animation-delay: calc(0.4125s * var(--pace));
+}
+.crossing .otter .joint-tail {
+  animation: walking-tail calc(var(--run) / 2) var(--wait) 8 alternate;
+}
+.crossing .otter .chest {
+  animation: walking-body calc(var(--run) / 4) var(--wait) 16 alternate;
+}
+.crossing:not(.arrived) .joint-arm {
+  animation: hello calc(var(--run) / 2) var(--wait) 8 alternate;
+}
+.crossing .otter {
+  z-index: 4;
+}
+@keyframes travel {
+  0% {
+    translate: 0 0;
+  }
+  16% {
+    left: 21%;
+    translate: -50% 0;
+    bottom: calc(100% - var(--mid) - 4cqh);
+  }
+  48% {
+    left: 50%;
+    translate: -50% 0;
+    bottom: calc(100% - var(--mid) - 2cqh);
+  }
+  85% {
+    left: 78%;
+    translate: -50% 0;
+    bottom: calc(100% - var(--mid) - 4cqh);
+  }
+  100% {
+    left: 88%;
+    translate: -50% 0;
+  }
+}
+.crossing div.bridge {
+  animation: join calc(0.3s * var(--pace)) calc(0.25s * var(--pace)) both;
+}
+.crossing .pos0 {
+  animation: light calc(0.4s * var(--pace)) calc(0.55s * var(--pace)) both;
+}
+.crossing .pos1 {
+  animation: light calc(0.4s * var(--pace)) calc(0.9s * var(--pace)) both;
+}
+.crossing .pos2 {
+  animation: light calc(0.4s * var(--pace)) calc(1.25s * var(--pace)) both;
+}
+.crossing .rule {
+  animation: seal calc(0.25s * var(--pace)) both;
+}
+@keyframes seal {
+  0% {
+    scale: 0.95;
+  }
+  60% {
+    scale: 1.04;
+  }
+  100% {
+    scale: 1;
+  }
+}
+.arrived .pole {
+  animation: raise 0.34s both;
+}
+@keyframes raise {
+  from {
+    translate: 0 8%;
+    filter: brightness(1.8);
+  }
+  to {
+    translate: 0 0;
+  }
+}
+.arrived .silk {
+  animation: wave 0.16s infinite alternate;
+  transform-origin: 40px 30px;
+}
+.arrived .otter {
+  animation: travel calc(1.1s * var(--pace)) linear var(--wait) forwards;
+}
+.win-flag {
+  display: none;
+  position: absolute;
+  right: -10%;
+  top: 6%;
+  width: 44%;
+  height: 44%;
+  transform: rotate(-6deg);
+  filter: drop-shadow(0 2px 1px white);
+}
+.arrived.flag-win .win-flag {
+  display: block;
+}
+.celebrate {
+  position: absolute;
+  right: 12%;
+  top: 31%;
+  display: none;
+  z-index: 7;
+  pointer-events: none;
+}
+.arrived .celebrate {
+  display: block;
+}
+.celebrate i {
+  position: absolute;
+  width: 1.2cqw;
+  height: 1.2cqw;
+  background: #ffe52f;
+  clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
+  animation: burst 0.55s ease-out both;
+}
+.celebrate i:nth-child(3n) {
+  background: #fff;
+}
+.celebrate i:nth-child(3n + 1) {
+  background: #fc7852;
+}
+@keyframes burst {
+  0% {
+    transform: rotate(var(--angle)) translateY(-1cqw);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--angle)) translateY(-11cqw);
+    opacity: 0;
+  }
+}
+
+.ambience {
+  position: absolute;
+  inset: 0;
+  z-index: -4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.reduced .ambience,
+.demo .ambience,
+.no-forest .ambience,
+.world:not(.home) .ambience {
+  display: none;
+}
+.glint {
+  position: absolute;
+  width: clamp(7px, 1.6vw, 26px);
+  aspect-ratio: 1;
+  background: #fafff7;
+  clip-path: polygon(50% 0, 59% 39%, 100% 50%, 59% 59%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  animation: twinkle 6.5s ease-in-out infinite;
+  animation-delay: calc(var(--ambient) - var(--delay));
+}
+@keyframes twinkle {
+  0%,
+  16%,
+  100% {
+    opacity: 0;
+    scale: 0.5;
+  }
+  8% {
+    opacity: 0.95;
+    scale: 1.2;
+  }
+}
+.waterfall {
+  position: absolute;
+  left: 75%;
+  top: 20%;
+  width: 7%;
+  height: 15%;
+  transform: skew(-14deg);
+  overflow: hidden;
+  mask-image: radial-gradient(#000 10%, transparent 72%);
+  opacity: 0.53;
+}
+.waterfall:before {
+  position: absolute;
+  content: '';
+  inset: -100% 0 0;
+  background:
+    repeating-linear-gradient(87deg, #c4ffff80 0% 2%, transparent 3% 10%),
+    repeating-linear-gradient(180deg, transparent 0% 7%, #fff9 10%, transparent 17% 25%);
+  animation: cascade 1.6s linear infinite;
+  animation-delay: var(--ambient);
+}
+@keyframes cascade {
+  to {
+    translate: 0 50%;
+  }
+}
+.leaf {
+  position: absolute;
+  top: -5%;
+  left: 1%;
+  width: clamp(12px, 1.5vw, 27px);
+  animation: drift 19s ease-in infinite;
+  animation-delay: var(--ambient);
+}
+.leaf.l1 {
+  left: 80%;
+  animation-delay: calc(var(--ambient) - 11s);
+}
+@keyframes drift {
+  0% {
+    transform: translate(0, 0) rotate(-25deg);
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.92;
+  }
+  10% {
+    transform: translate(10vw, 11vh) rotate(10deg);
+  }
+  18% {
+    transform: translate(6vw, 22vh) rotate(-60deg);
+    opacity: 0.86;
+  }
+  30%,
+  100% {
+    transform: translate(14vw, 48vh) rotate(120deg);
+    opacity: 0;
+  }
+}
+.scene:not(.arrived) .silk,
+.home .silk {
+  transform-origin: 40px 30px;
+  animation: wave 3s ease-in-out infinite alternate;
+  animation-delay: var(--ambient);
+}
+.placed div.bridge {
+  animation: settle 0.36s ease-out;
+}
+.just-placed {
+  animation: place-tile 0.25s ease-out;
+}
+@keyframes settle {
+  45% {
+    translate: 0 2px;
+  }
+}
+@keyframes place-tile {
+  0% {
+    translate: 0 -6px;
+    filter: brightness(1.18);
+  }
+  60% {
+    translate: 0 3px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.zone-win.arrived .puppet {
+  animation: hop 0.46s ease-out;
+}
+@keyframes hop {
+  45% {
+    translate: 0 -12%;
+    rotate: -4deg;
+  }
+}
+.zone-win.arrived .celebrate i {
+  width: 2cqw;
+  height: 2cqw;
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  .scene .ambience,
+  .home .ambience {
+    height: 64%;
+    top: 13%;
+  }
+}

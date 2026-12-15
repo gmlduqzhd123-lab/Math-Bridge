@@ -7,7 +7,7 @@ interface Save {
   schemaVersion: 1
   contentVersion: 1
   activeMode: Mode
-  settings: { sound: boolean; reduced: boolean }
+  settings: { sound: boolean; reduced: boolean; aid: number; alternate: boolean }
   lastMissionByMode: PerMode<string | null>
   recordsByMode: PerMode<Record<string, Progress>>
 }
@@ -15,7 +15,7 @@ const blank = (reduced = false): Save => ({
   schemaVersion: 1,
   contentVersion: 1,
   activeMode: 'pair',
-  settings: { sound: false, reduced },
+  settings: { sound: false, reduced, aid: 0, alternate: false },
   lastMissionByMode: { pair: null, solo: null },
   recordsByMode: { pair: {}, solo: {} },
 })
@@ -29,6 +29,7 @@ export function validRecord(m: Mission, p: Progress) {
   if (
     !object(p) ||
     p.id !== m.id ||
+    (p.turn !== undefined && p.turn !== 1 && p.turn !== 2) ||
     !validBoard(m, p.board) ||
     !Array.isArray(p.undo) ||
     p.undo.length > 50 ||
@@ -102,7 +103,12 @@ export class StudentStore {
       )
         throw Error()
       this.data.activeMode = d.activeMode
-      this.data.settings = { sound: d.settings.sound, reduced: d.settings.reduced }
+      this.data.settings = {
+        sound: d.settings.sound,
+        reduced: d.settings.reduced,
+        aid: [0, 1, 2].includes(d.settings.aid) ? d.settings.aid : 0,
+        alternate: d.settings.alternate === true,
+      }
       for (const mode of modes) {
         const records = d.recordsByMode[mode]
         if (!object(records)) throw Error()

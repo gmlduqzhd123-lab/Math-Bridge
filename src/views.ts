@@ -1,12 +1,15 @@
+import { regions as zones, crest, type badges } from './adventure.ts'
+import otterImage from '../sudari-spec/art/otter.png'
+import { changes } from './learning.ts'
 import { backdrop, bridge, flag, friend, icon, logo } from './art.ts'
 import { axisLabel, change, equation } from './content.ts'
-import { btn, colors, soundBtn } from './play.ts'
+import { colors, soundBtn } from './play.ts'
+import { btn } from './controls.ts'
 import { totals, type Mode, type Progress } from './progress.ts'
-import { axes, line, solveCenter, type Mission, type Solution } from './rules.ts'
+import { axes, line, solveCenter, type Board, type Mission, type Solution } from './rules.ts'
 import { modes, type StudentStore, warning } from './storage.ts'
 import { positions } from './board.ts'
 export const modeNames = { pair: '짝과 도전', solo: '혼자 연습' }
-const zones = ['햇살 여울', '구구단 숲길', '폭포 전망대']
 export const title = (m: Mission) => m.id + ' ' + m.title
 const world = (inside: string, cls: string, scene = false) =>
   `<section class="world ${cls}">${backdrop}${scene ? bridge + flag + friend : ''}${inside}</section>`
@@ -59,15 +62,16 @@ function stats(records: Record<string, Progress>) {
 }
 export function mapView(s: StudentStore, list: Mission[], mode: Mode) {
   const records = s.data.recordsByMode[mode]
+  const current = s.data.lastMissionByMode[mode] ?? '01'
   return world(
     `<header class="nav">${homeBtn}<h1>모험 지도</h1>${activityBtn}</header>
- <div class="map-summary"><span>${icon(mode)} ${modeNames[mode]}</span>${stats(records)}</div>
- <div class="trail">${zones
+ <div class="map-summary"><span>${icon(mode)} ${modeNames[mode]}</span>${stats(records)}${btn('journal', icon('book') + '모험 수첩', 'honey')}</div>
+ <div class="trail"><svg class="pathway" aria-hidden="true" fill="none"></svg>${zones
    .map((name, i) => {
      const range = list.slice(4 * i, 4 * i + 4)
      const done = range.every((m) => records[m.id]?.first)
      return `<section class="zone zone${i} ${done ? 'cleared' : ''}">
-    <h2>${done ? '✓ ' : ''}${name}</h2>
+    <h2>${crest(i + 1)}${done ? '✓ ' : ''}${name}</h2>
     <div class="stops">${range
       .map((m) => {
         const p = records[m.id]
@@ -85,8 +89,10 @@ export function mapView(s: StudentStore, list: Mission[], mode: Mode) {
                     : '도전'
         return btn(
           'open-' + m.id,
-          `<strong>${m.id}</strong> <span>${m.title}</span> <small>${p?.first ? icon('bridge') : ''}${status}</small>${p?.second ? icon('flag') : ''}`,
-          'stop ' + (p?.first ? 'done' : ''),
+          `${m.id === current ? `<i class="traveler" aria-hidden="true"><img alt="" draggable="false" src="${otterImage}"></i>` : ''}<strong>${m.id}</strong> <span>${m.title}</span> <small>${p?.first ? icon('bridge') : ''}${status}</small>${p?.second ? icon('flag') : ''}`,
+          'stop ' + (p?.first ? 'done' : '') + (m.id === current ? ' current' : ''),
+          '',
+          m.id === current ? 'aria-current="step"' : '',
         )
       })
       .join('')}</div>
@@ -98,8 +104,8 @@ export function mapView(s: StudentStore, list: Mission[], mode: Mode) {
   )
 }
 
-export function mini(board: Solution) {
-  return `<div class="mini" role="img" aria-label="${board.map((v, i) => positions[i] + ' ' + v).join(', ')}">${board.map((v, i) => `<span class="${colors[i]} pos${i} ${v > 9 ? 'two' : ''}">${v}</span>`).join('')}</div>`
+export function mini(board: Board) {
+  return `<div class="mini" role="img" aria-label="${board.map((v, i) => positions[i] + ' ' + (v ?? '빈칸')).join(', ')}">${board.map((v, i) => `<span class="${colors[i]} pos${i} ${(v ?? 0) > 9 ? 'two' : ''}">${v ?? '□'}</span>`).join('')}</div>`
 }
 export function proof(m: Mission, b: Solution) {
   return `<div class="proof">${axes.map((a) => `<p><b>✓ ${axisLabel(a)}</b> ${equation(m[a], line(b, a))}</p>`).join('')}</div>`
@@ -123,6 +129,7 @@ export function result(
   stage: number,
   teacher: boolean,
   counts: ReturnType<typeof totals>,
+  unlocked: ReturnType<typeof badges>,
 ) {
   const compare = p.phase === 'compare'
   const practice = p.phase === 'practiceResult'
@@ -137,7 +144,10 @@ export function result(
         : '첫 다리를 이었어요!'
   const next = m.id === '12' ? '모험 기록 보기' : '다음 다리'
   const controls = teacher
-    ? btn('exit', '시연 종료', 'teal') + btn('practice', '다시 시연', 'honey')
+    ? btn('exit', '시연 종료', 'teal') +
+      btn('boards', '두 판 비교') +
+      btn('edit-demo', '시연판으로', 'honey') +
+      btn('practice', '다시 시연')
     : mapBtn +
       btn('practice', '다시 연습') +
       (practice ? btn('original', p.second ? '두 풀이 보기' : '첫 풀이 보기') : '') +
@@ -147,11 +157,13 @@ export function result(
     `<article class="sheet result ${compare ? 'compare stage' + stage : ''}">
  <p class="kicker">${title(m)}${!teacher && counts.bridges === 12 ? ' · 숲길 완주!' : ''}</p>
  <h1>${icon(compare ? 'flag' : 'paw')} ${label}</h1>
+ ${unlocked.length ? `<div class="badge-banner">${unlocked.map((b) => btn('journal', b.mark + b.name + ' 획득', 'honey')).join('')}</div>` : ''}
  ${both ? `<div class="solutions">${[p.first!, p.second!].map((x, i) => `<section><h2>${i ? '두 번째' : '처음'} · 가운데 ${x[1]}</h2>${mini(x)}${proof(m, x)}</section>`).join('')}</div>` : `<div class="solution">${mini(b)}${proof(m, b)}</div>`}
- <div class="question"><p>${both && m.id === '04' ? both.ask : m.question}</p>
+ <div class="question">${both ? changes(m, p.first!, p.second!, stage) : ''}<p>${both && m.id === '04' ? both.ask : m.question}</p>
  ${both && stage > 0 ? `<p class="math">${m.id === '04' ? both.sides : `양옆　${p.first![0]}, ${p.first![2]} → ${b[0]}, ${b[2]}`}</p><p>${m.id === '04' ? both.answer : ''}</p>` : ''}
  ${both && stage === 2 ? `<p class="math">위아래　${p.first![3]}, ${p.first![4]} → ${b[3]}, ${b[4]}</p>` : ''}
  ${both ? btn('compare', stage === 0 ? '비교해 보기' : stage === 1 ? '위아래 살펴보기' : '가운데 다시 보기', 'teal') : ''}</div>
+ ${!teacher && !practice && mode === 'pair' ? `<p class="pair-talk">${both ? '서로 맡은 줄에서 바뀐 수를 설명해 보세요.' : '가로와 세로에서 가운데를 어떻게 썼는지 서로 말해 보세요.'}</p>` : ''}
  ${teacher || practice ? '' : explain(p, mode)}
  <div class="actions">${controls}</div>
  </article>`,

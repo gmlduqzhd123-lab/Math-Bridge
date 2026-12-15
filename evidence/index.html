@@ -18,8 +18,9 @@ img{display:block;width:100%;border-radius:10px} .grid img{aspect-ratio:1.45;obj
 <p>04 갈림길에서 4, 2, 3, 5를 차례로 배치한 뒤 6을 선택한 장면입니다. 이미지를 누르면 원본 크기로 열립니다.</p></header>
 <section id="pair"><h2>디자인 비교　1536 × 1024</h2><div class="row"></div></section>
 <section><h2>모험 진행</h2><div class="grid" id="flow"></div></section>
+<section><h2>학습 도움과 교사 시연</h2><div class="grid" id="classroom"></div></section>
 <section><h2>휴대폰 세로</h2><div class="grid" id="phone"></div></section>
-<section><h2>기기별 배치</h2><p>Playwright의 Chromium과 WebKit에서 화면 크기와 터치 입력을 모의 시험했습니다. 가로 휴대폰은 세로 스크롤을 허용합니다.</p><div class="grid" id="devices"></div></section>
+<section><h2>기기별 배치</h2><p>Playwright의 Chromium과 WebKit에서 화면 크기와 터치 입력을 모의 시험했습니다. 844×390에서 규칙과 타일, 조작 버튼이 한 화면에 보입니다.</p><div class="grid" id="devices"></div></section>
 <section><h2>복구 시험</h2><div class="grid" id="fallback"></div></section>
 <footer><a href="./check.txt">전체 테스트와 빌드 출력</a>　<a href="./adapter.txt">앱 판정 전수 대조</a>　<a href="./inputs.sha256">제공 자료 해시</a></footer>
 <script>
@@ -29,8 +30,9 @@ function add(group, name, label){
 }
 add('.row','ref','제공 시안')
 add('.row','04-selected','구현 화면 · 터치 조작')
-for(const [name,label] of Object.entries({'start':'시작','map':'모험 지도','04-wrong':'가로 성공과 세로 오답','04-arrival':'수달 도착','04-result':'첫 풀이 검산','compare-1536':'두 풀이 비교','complete':'숲길 완주와 깃발 9개','activity':'이번 활동','teacher-examples':'교사 시연 예시'})) add('#flow',name,label)
+for(const [name,label] of Object.entries({'start':'시작','map':'모험 지도','04-wrong':'가로 성공과 세로 오답','04-walk':'수달의 걸음','04-arrival':'수달 도착','04-result':'첫 풀이 검산','compare-1536':'두 풀이 비교','complete':'숲길 완주와 깃발 9개','journal':'배지 6개','activity':'이번 활동','teacher-examples':'교사 시연 예시'})) add('#flow',name,label)
 for(const [name,label] of Object.entries({'chromium-home-360':'시작','chromium-map-360':'모험 지도','chromium-phone-390':'04번 선택','chromium-tiles-360':'타일 7장','chromium-numbers-360':'12와 18 배치','chromium-hint-360':'둘째 힌트','chromium-formulas-360':'곱셈과 덧셈','compare-390':'비교','webkit-phone-390':'WebKit · 04번 선택'}))add('#phone',name,label)
+for(const [name,label] of Object.entries({'guide-live':'힌트를 보며 타일 고르기','pair-help':'짝 교대와 계산 도움','retry-error-667':'가로 휴대폰의 재도전 단서','teacher-tools':'수업 도구','teacher-ink':'줄 강조와 판서','two-boards':'A판과 B판 비교'}))add('#classroom',name,label)
 for(const [w,h] of [[1536,1024],[1280,800],[1024,768],[844,390],[390,844],[360,800]]){
  for(const engine of ['chromium','webkit'])add('#devices',engine+'-tiles-'+w,engine+' · '+w+' × '+h)
  add('#devices','compare-'+w,'풀이 비교 · '+w+' × '+h)

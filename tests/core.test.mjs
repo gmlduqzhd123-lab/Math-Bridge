@@ -209,3 +209,77 @@ test('T10/T12 부분 복원, 손상된 값 격리 및 명시적 초기화, 저�
   ])
     assert(!validRecord(m, { ...p, ...overrides }))
 })
+
+test('학습 도움은 선택한 규칙만 풀이하고 비교 단계마다 한 줄만 공개한다', async () => {
+  const { expression, thinking, changes } = await import('../src/learning.ts')
+  assert.equal(thinking(m, a, 0), '')
+  assert.equal(expression(m, 'horizontal', [3, 4, null, null, null], true), '3 + 4 + □ → 목표 12 · 현재 7')
+  assert.match(expression(m, 'vertical', [3, 4, 5, 2, 7], true), /\(\+2\).*\(\+3\)/)
+  assert.match(expression(list[7], 'horizontal', [3, 4, 12, 2, 6], true), /계산값 12/)
+  assert.match(expression(list[7], 'vertical', [3, 4, 12, 2, 6], true), /계산값 6/)
+  assert.match(expression(list[10], 'horizontal', [2, 6, 4, 3, 9], true), /0 · 0 · 0/)
+  for (const mission of list) {
+    for (const level of [1, 2]) {
+      for (const board of [
+        initial(mission),
+        solveCenter(mission, data.missions[Number(mission.id) - 1].qa.centers[0]),
+      ]) {
+        assert.doesNotMatch(thinking(mission, board, level), /undefined|null|NaN|맞아요|오답/)
+      }
+    }
+    if (mission.allowNewCenter) {
+      const valid = mission.tiles.map((n) => solveCenter(mission, n)).filter(Boolean)
+      for (const stage of [0, 1, 2]) {
+        const html = changes(mission, valid[0], valid[1], stage)
+        assert.equal((html.match(/class="change-row"/g) || []).length, stage + 1)
+        assert.doesNotMatch(html, /undefined|null|NaN/)
+      }
+    }
+  }
+})
+test('배지 6개는 첫 풀이와 다른 가운데 기록으로 다시 계산한다', async () => {
+  const { badges } = await import('../src/adventure.ts')
+  const byId = {}
+  const achieved = () =>
+    badges(byId)
+      .filter((x) => x.done)
+      .map((x) => x.index)
+  assert.deepEqual(achieved(), [])
+  for (const mission of list) {
+    const p = (byId[mission.id] = fresh(mission))
+    const boards = mission.tiles.map((n) => solveCenter(mission, n)).filter(Boolean)
+    p.board = boards[0]
+    assert.equal(submit(mission, p), 'success')
+    if (mission.id === '01') assert.deepEqual(achieved(), [0])
+    if (mission.id === '04') assert.deepEqual(achieved(), [0, 1])
+    if (mission.allowNewCenter) {
+      startAttempt(mission, p, 'retry')
+      assert.equal(submit(mission, p), 'same')
+      p.checked = false
+      p.board = boards[1]
+      assert.equal(submit(mission, p), 'success')
+    }
+  }
+  assert.deepEqual(achieved(), [0, 1, 2, 3, 4, 5])
+  startAttempt(m, byId['04'], 'practice')
+  assert.equal(achieved().length, 6)
+})
+test('기존 저장 파일은 도움 끔으로 열고 새 설정과 짝 차례는 복원한다', () => {
+  const storage = mem()
+  const old = new StudentStore(list, false, storage)
+  old.open(m, 'pair')
+  delete old.data.settings.aid
+  delete old.data.settings.alternate
+  assert(old.save())
+  const upgraded = new StudentStore(list, false, storage)
+  assert.equal(upgraded.problem, false)
+  assert.equal(upgraded.data.settings.aid, 0)
+  assert.equal(upgraded.data.settings.alternate, false)
+  upgraded.data.settings.aid = 2
+  upgraded.data.settings.alternate = true
+  upgraded.open(m, 'pair').turn = 2
+  upgraded.save()
+  const restored = new StudentStore(list, false, storage)
+  assert.deepEqual(restored.data, upgraded.data)
+  assert.equal(Object.hasOwn(restored.exportActivity().activities[0], 'turn'), false)
+})

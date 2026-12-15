@@ -1,88 +1,195 @@
+import { teacherBar, type Demo, revealBoard } from './teacher.ts'
+import { thinking } from './learning.ts'
+import { puppet } from './otter.ts'
 import { arrow, backdrop, bridge, flag, friend, icon, logo } from './art.ts'
-import { available, positions } from './board.ts'
+import { positions } from './board.ts'
 import { axisLabel, label, evaluate } from './content.ts'
-import { axes, type Mission, type Solution } from './rules.ts'
+import { axes, line, type Axis, type Mission, type Solution } from './rules.ts'
 import type { Progress } from './progress.ts'
-export function btn(action: string, body: string, cls = 'cream', name = '', extra = '') {
-  return `<button type="button" data-act="${action}" class="${cls}" ${name ? `aria-label="${name}" title="${name}"` : ''} ${extra}>${body}</button>`
-}
+import { btn } from './controls.ts'
 export const soundBtn = (on: boolean) =>
   btn('sound', icon(on ? 'sound' : 'mute'), 'orb', on ? '소리 끄기' : '소리 켜기', `aria-pressed="${on}"`)
 export interface PlayOptions {
   sound: boolean
   selected: number | null
   teacher: boolean
+  demo?: Demo
+  shade: number
   large: boolean
   clueIndex: number
   message: string
   crossing: boolean
   arrived: boolean
+  zoneWin: boolean
+  placed: boolean
+  pair: boolean
+  aid: number
+  alternate: boolean
+  tip: string
+  tipLevel: 1 | 2
+  hideFeedback: boolean
 }
 export const colors = ['sky', 'gold', 'sky', 'mint', 'mint']
 export function play(m: Mission, p: Progress, o: PlayOptions) {
-  const { board } = p
-  const tray = available(m, board)
+  const demo = o.demo
+  const showing = demo && demo.reveal > 0
+  const board = showing ? revealBoard(m, demo) : p.board
+  const tray = m.tiles.slice().sort((a, b) => a - b)
   const complete = !board.includes(null)
+  const retry = p.phase === 'retry'
+  const changeCenter = retry && board[1] === p.first?.[1]
+  const checkLabel = retry ? '깃발 도전' : '다리 확인'
   const onBoard = o.selected !== null && board.includes(o.selected)
+  const report =
+    !o.message && !showing && p.checked && !o.hideFeedback && !o.tip ? evaluate(m, board as Solution) : null
+  const role = (axis: Axis) => {
+    if (!o.pair) return ''
+    const n = (axis === 'horizontal') !== retry ? 1 : 2
+    const turn = o.alternate && n === (p.turn ?? (retry ? 2 : 1))
+    return `<small class="who ${turn ? 'active' : ''}">${n}번${turn ? ' 차례' : ''}</small>`
+  }
+  const tipAxis = hintAxis[m.id]?.[o.tipLevel - 1]
+  const reaction = o.tip
+    ? 'helping'
+    : o.selected !== null
+      ? 'choosing'
+      : report
+        ? report.some((r) => r.right)
+          ? 'wave-paw'
+          : 'ponder'
+        : o.placed
+          ? 'placed'
+          : ''
+  const mascot = friend.replace(
+    '</div>',
+    puppet() +
+      `<b class="mood">${o.tip ? icon('bulb') : reaction === 'ponder' ? '?' : reaction === 'wave-paw' ? '✓' : ''}</b><svg class="win-flag" viewBox="0 0 24 24">${icon('flag')}</svg></div>`,
+  )
   const tiles = board
     .map((value, i) => {
       const locked = i === 1 && m.lockedCenter !== null
       const pressed = value !== null && o.selected === value
       const desc =
         positions[i] +
+        (i === 1 && o.pair && !locked ? ', 함께' : '') +
         (i === 1 && value !== null ? ' ' : ' 칸, ') +
         (value ?? '비어 있음') +
         (locked ? ', 고정' : '') +
         (pressed ? ', 선택됨' : '')
-      const cls = `cell pos${i} ${colors[i]} ${value === null ? 'vacant' : ''} ${pressed ? 'selected' : ''} ${(value ?? 0) > 9 ? 'double' : ''}`
-      return btn(
-        'slot-' + i,
-        `${i === 1 ? `<small>${locked ? icon('lock') : '가운데'}</small> ` : ''}<span>${value ?? '?'}</span>`,
-        cls,
-        desc,
-        `aria-pressed="${pressed}"`,
+      const highlight = o.tip ? tipAxis : ''
+      const belongs = (a: Axis) => i === 1 || (a === 'horizontal' ? i < 3 : i >= 3)
+      const state = report?.filter((r) => belongs(r.axis))
+      const mark = state?.length
+        ? state.every((r) => r.right)
+          ? 'row-ok'
+          : 'row-wrong'
+        : highlight && belongs(highlight)
+          ? 'traced'
+          : ''
+      const deltas = report
+        ? axes
+            .map((a) => {
+              if (!m[a].startsWith('D')) return ''
+              const idx = a === 'horizontal' ? [0, 1] : [3, 1]
+              const j = idx.indexOf(i)
+              if (j < 0) return ''
+              const nums = line(board as Solution, a)
+              const diff = nums[j + 1] - nums[j]
+              return `<b class="edge-delta ${a[0]}" style="grid-area:${i === 3 ? 1 : 2}/${i === 0 ? 1 : 2}/${i === 3 ? 2 : 3}/${i === 0 ? 2 : 3}">${diff >= 0 ? '+' : ''}${diff}</b>`
+            })
+            .join('')
+        : ''
+      const focus = demo?.focus
+      const cls = `cell ${focus ? (belongs(focus) ? 'focus-line' : 'fade-line') : ''} ${mark} ${i === 1 && p.phase === 'retry' && value === p.first?.[1] ? 'change-center' : ''} pos${i} ${colors[i]} ${value === null ? 'vacant' : ''} ${pressed ? 'selected' : ''} ${(value ?? 0) > 9 ? 'double' : ''}`
+      return (
+        btn(
+          'slot-' + i,
+          `${i === 1 ? `<small>${locked ? icon('lock') : o.pair ? '함께' : '가운데'}</small> ` : ''}<span>${value ?? '?'}</span>`,
+          cls,
+          desc,
+          `aria-pressed="${pressed}" ${value !== null ? `data-value="${value}"` : ''} ${locked ? 'data-locked="true"' : ''}`,
+        ) + deltas
       )
     })
     .join('')
   const inTray = tray
     .map((v) =>
-      btn(
-        'tile-' + v,
-        String(v),
-        `tile ${v === o.selected ? 'selected' : ''} ${v > 9 ? 'double' : ''}`,
-        `타일 ${v}${v === o.selected ? ', 선택됨' : ''}`,
-        `aria-pressed="${v === o.selected}"`,
-      ),
+      board.includes(v)
+        ? `<i class="socket ${v > 9 ? 'double' : ''}" data-used="${v}" aria-hidden="true">${v}</i>`
+        : btn(
+            'tile-' + v,
+            String(v),
+            `tile ${v === o.selected ? 'selected' : ''} ${v > 9 ? 'double' : ''}`,
+            `타일 ${v}${v === o.selected ? ', 선택됨' : ''}`,
+            `aria-pressed="${v === o.selected}" data-value="${v}"`,
+          ),
     )
     .join('')
-  const teacherTools = `<nav class="tools" aria-label="교사 시연" ${o.crossing ? 'inert' : ''}>
-    <label><span class="sr">미션 선택</span><select aria-label="미션 선택" id="jump"></select></label>
-    ${btn('zoom', o.large ? '축소' : '확대')}${btn('example', '예시 풀이')}${btn('note', '해설')}${btn('reset', '처음부터')}${btn('exit', '시연 종료', 'teal')}</nav>`
-  return `${o.teacher ? teacherTools : ''}<section class="field ${o.teacher ? 'demo' : ''} ${o.teacher && o.large ? 'large' : ''}"><div class="scene ${o.crossing ? 'crossing' : ''} ${o.arrived ? 'arrived' : ''}">
-  ${backdrop}${bridge}${flag}${friend}
+  const teacherTools = demo ? teacherBar(demo, o.large, m.lockedCenter !== null, o.crossing) : ''
+  return `${o.teacher ? teacherTools : ''}<section class="field shade-${o.shade} ${o.teacher ? 'demo' : ''} ${o.teacher && o.large ? 'large' : ''}"><div ${demo?.writing || showing ? 'inert' : ''} class="scene ${o.zoneWin ? 'zone-win' : ''} ${reaction} ${p.phase === 'practiceResult' ? 'quick' : ''} ${p.phase === 'compare' ? 'flag-win' : ''} ${o.crossing ? 'crossing' : ''} ${o.arrived ? 'arrived' : ''}">
+  ${backdrop}${bridge}${flag}${mascot}
+  ${o.crossing ? `<div class="celebrate" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--angle:${i * 22.5}deg"></i>`).join('')}</div>` : ''}
   <header>${btn(o.teacher ? 'exit' : 'home', logo, 'brand', o.teacher ? '시연 종료하고 시작으로' : '시작 화면')}
   <h1 class="sign ${m.title.length >= 6 ? 'wide' : ''}"><i></i>${m.id} ${m.title}<i></i></h1>
   <div class="top-actions">${btn(o.teacher ? 'settings' : 'map', icon(o.teacher ? 'gear' : 'map'), 'orb', o.teacher ? '설정' : '모험 지도')}${soundBtn(o.sound)}</div></header>
-  <div class="rules">${axes.map((axis) => `<div class="rule ${axis} ${'AM'.includes(m[axis]) ? 'long' : ''}">${o.crossing ? icon('check') : arrow(axis === 'vertical')}${axisLabel(axis)} ${label(m[axis], axis === 'vertical')}</div>`).join('')}</div>
+  <div class="rules">${axes.map((axis) => `<div class="rule ${axis} ${report ? (report.find((r) => r.axis === axis)?.right ? 'ok' : 'again') : ''} ${'AM'.includes(m[axis]) ? 'long' : ''}">${role(axis)}${o.crossing ? icon('check') : arrow(axis === 'vertical')}${axisLabel(axis)} ${label(m[axis], axis === 'vertical')}</div>`).join('')}</div>
+  ${!o.tip && !report && !o.message && !o.crossing ? thinking(m, board, o.aid) : ''}
   <div class="board" role="group" aria-label="숫자 다리" ${o.crossing ? 'inert' : ''}>${tiles}</div>
-  ${p.phase === 'retry' ? `<p class="retry-tag">첫 가운데 ${p.first![1]}</p>` : p.phase === 'practice' ? '<p class="retry-tag">다시 연습</p>' : ''}
+  ${retry ? btn('first-look', icon('flag') + `<span><strong>첫 가운데 ${p.first![1]}</strong><small>${changeCenter ? '<span class="extra">다른 가운데로 도전해요 · </span>' : ''}첫 풀이 보기</small></span>`, 'cream goal') : p.phase === 'practice' ? '<p class="retry-tag">다시 연습</p>' : ''}
   <div class="dock" ${o.crossing ? 'inert' : ''}>
     <div class="undo-stack">${btn('undo', icon('undo'), 'orb', '한 수 되돌리기', p.undo.length ? '' : 'disabled')}${btn(o.teacher ? 'help' : 'menu', icon(o.teacher ? 'book' : 'gear'), 'orb', o.teacher ? '놀이 방법' : '판 다시 놓기 및 설정')}</div>
     <div class="rack" data-count="${tray.length}" role="group" aria-label="받침대">${inTray || '<p>모두 놓았어요</p>'}</div>
     <div class="act-stack">
     ${btn('hint', icon('bulb') + (p.hintStep === 2 ? '힌트 다시 보기' : '힌트'), (!complete ? 'honey' : 'teal') + (p.hintStep === 2 ? ' review-hint' : ''))}
-    ${btn('check', icon('check') + '다리 확인', complete ? 'honey' : 'teal', '다리 확인')}</div>
+    ${btn('check', icon(retry ? 'flag' : 'check') + checkLabel, complete && !changeCenter ? 'honey' : 'teal', checkLabel)}</div>
   </div>
   ${onBoard && !o.crossing ? btn('return', icon('down') + '받침대로', 'cream return') : ''}
+  ${!o.tip && !report && !o.message && !o.crossing && !o.aid ? `<p class="phone-brief">${o.selected !== null ? '옮길 칸을 눌러요.' : changeCenter ? '가운데 수를 바꾸고 두 길을 다시 이어요.' : complete ? '두 규칙을 모두 맞췄나요?' : '숫자를 누르거나 끌어서 놓아요.'}</p>` : ''}
   ${o.message ? `<div class="toast">${o.message}</div>` : ''}
-  ${p.checked ? feedback(m, p, o.clueIndex) : ''}
+  ${report ? feedback(m, p, o.clueIndex) : ''}
+  ${o.tip ? `<aside class="guide hint-bubble"><div class="bubble-inner"><header>${icon('bulb')} ${o.tipLevel}단계 힌트</header>${btn('close', icon('close'), 'plain close-guide', '힌트 닫기')}<p>${o.tip}</p><div class="guide-actions">${o.tipLevel === 1 ? btn('hint-next', '2단계 힌트', 'honey') : btn('hint-prev', '1단계 · 다시 보기', 'teal')}</div></div></aside>` : ''}
   ${o.crossing ? btn('skip', '건너뛰기', 'cream skip') : ''}
-  </div></section>`
+  </div>${demo && !showing ? `<canvas aria-label="교사 판서" class="ink ${demo.writing ? 'writing' : ''}"></canvas>` : ''}</section>`
 }
 export function feedback(m: Mission, p: Progress, index: number) {
   const rows = evaluate(m, p.board as Solution)
   const wrong = rows.filter((x) => !x.right)
-  return `<aside class="feedback"><div>${rows.map((r) => `<span class="${r.right ? 'correct' : 'wrong'}">${r.right ? '✓' : '↻'} ${r.text}</span>`).join('')}</div>
+  const selectedRow = wrong[index]
+  const status = rows
+    .map((r) => {
+      if (wrong.length === 2 && r !== selectedRow) return btn('clue', axisLabel(r.axis) + ' 단서', 'teal')
+      return `<span class="${r.right ? 'correct' : 'wrong'}">${r.right ? '✓' : '↻'} ${r.text}</span>`
+    })
+    .join('')
+  return `<aside class="feedback guide ${wrong.length === 2 ? 'two-clues' : ''}"><div class="checks">${status}</div>
+  ${wrong.length ? `<p class="observation">${observation(m[wrong[index].axis], line(p.board as Solution, wrong[index].axis))}</p>` : ''}
   <p>${wrong.length ? axisLabel(wrong[index].axis) + ' · ' + wrong[index].clue : `두 규칙은 모두 맞아요. 이번에는 가운데 ${p.first![1]}를 다른 수로 바꿔 보세요.`}</p>
-  ${wrong.length === 2 ? btn('clue', axisLabel(wrong[1 - index].axis) + ' 단서', 'teal') : ''}${btn('dismiss', icon('close'), 'plain', '단서 닫기')}</aside>`
+  ${btn('dismiss', icon('close'), 'plain', '단서 닫기')}</aside>`
+}
+const hintAxis: Record<string, [Axis, Axis]> = {
+  '01': ['vertical', 'vertical'],
+  '02': ['vertical', 'horizontal'],
+  '03': ['horizontal', 'vertical'],
+  '04': ['vertical', 'vertical'],
+  '05': ['horizontal', 'horizontal'],
+  '06': ['horizontal', 'vertical'],
+  '07': ['horizontal', 'vertical'],
+  '08': ['horizontal', 'vertical'],
+  '09': ['horizontal', 'vertical'],
+  '10': ['horizontal', 'vertical'],
+  '11': ['horizontal', 'vertical'],
+  '12': ['vertical', 'horizontal'],
+}
+function observation(rule: string, [a, b, c]: number[]) {
+  const n = Number(rule.slice(1))
+  switch (rule[0]) {
+    case 'S':
+      return `${a} + ${b} + ${c} = ${a + b + c}`
+    case 'D':
+      return `${a} → ${b} → ${c}`
+    case 'B':
+      return `${[a, b, c].find((v) => v % n)} ÷ ${n}`
+    default:
+      return `${a} ${rule === 'M' ? '×' : '+'} ${b} = ${rule === 'M' ? a * b : a + b} ≠ ${c}`
+  }
 }

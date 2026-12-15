@@ -3,6 +3,7 @@ import { isWinningBoard, type Mission, type Solution } from './rules.ts'
 export type Mode = 'pair' | 'solo'
 export type Phase = 'play' | 'firstResult' | 'retry' | 'compare' | 'practice' | 'practiceResult'
 export interface Progress extends Editing {
+  turn?: 1 | 2
   id: string
   phase: Phase
   first: Solution | null
@@ -28,6 +29,7 @@ export const fresh = (m: Mission): Progress => ({
 export function startAttempt(m: Mission, p: Progress, phase: 'play' | 'practice' | 'retry') {
   if (phase === 'retry' && (!p.first || p.second || !m.allowNewCenter)) return
   if ((phase === 'practice' && !p.first) || (phase === 'play' && p.first)) return
+  p.turn = phase === 'retry' ? 2 : 1
   p.phase = phase
   p.board = phase === 'retry' ? p.first!.slice() : initial(m)
   p.hintStep = 0
