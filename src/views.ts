@@ -1,3 +1,4 @@
+import type { Course } from './course.ts'
 import type { Bonus } from './journey.ts'
 import { season } from './seasons.ts'
 import { centers, dayNumber } from './extra-games.ts'
@@ -14,7 +15,7 @@ import {
   flagCount,
 } from './catalog.ts'
 import { crest, type badges } from './adventure.ts'
-import otterImage from '../sudari-spec/art/otter.png'
+import otterImage from './paint/otter.webp'
 import { changes } from './learning.ts'
 import { backdrop, animal, bridge, flag, friend, icon, logo } from './art.ts'
 import { axisLabel, change, equation } from './content.ts'
@@ -29,8 +30,9 @@ export const title = (m: Mission) => m.id + ' ' + m.title
 const world = (inside: string, cls: string, scene = false, index = 0) =>
   `<section class="world ${cls}">${backdrop(index)}${scene ? bridge + flag + friend : ''}${inside}</section>`
 const homeBtn = btn('home', icon('left') + '<span>처음으로</span>', 'teal nav-start', '처음으로')
-const activityBtn = btn('activity', icon('book') + '이번 활동', 'teal')
+const activityBtn = btn('activity', icon('book') + '나의 모험', 'teal')
 const mapBtn = btn('map', icon('map') + '지도', 'teal')
+import { approach } from './records.ts'
 export const saveBtn = btn('export', icon('down') + '기록 내려받기', 'cream')
 export const settingsBtn = btn('settings', icon('gear'), 'orb', '설정 및 놀이 방법')
 export const problemBtn = (s: StudentStore) => (s.problem ? btn('problem', '저장 안내', 'cream problem') : '')
@@ -38,10 +40,10 @@ export function problemInfo(s: StudentStore) {
   return `${s.blocked || s.badRoot ? `<p>${warning}</p>` : ''}
   ${s.badRoot ? '<p>저장된 파일을 읽을 수 없어 원본을 보관했어요. 새 모둠에서 두 모드의 기록을 지우고 다시 저장할 수 있어요.</p>' : ''}
   ${modes.map((mode) => [...s.damaged[mode].keys()].map((id, i) => `<p>${modeNames[mode]} · ${/^[0-9]{2}$/.test(id) ? id + '번' : '알 수 없는 번호'} 기록을 읽을 수 없어요. 이 기록만 지우고 현재 판을 저장할까요?</p>${btn('repair-' + mode + '-' + i, '이 기록만 초기화', 'teal')}`).join('')).join('')}
-  <div class="actions">${saveBtn}${btn('new', '새 모둠')}${btn('close', '계속하기', 'honey')}</div>`
+  <div class="actions">${saveBtn}${btn('backup', '전체 백업')}${btn('new', '새 모둠')}${btn('close', '계속하기', 'honey')}</div>`
 }
 
-export function home(s: StudentStore, list: Mission[]) {
+export function home(s: StudentStore, list: Mission[], course = '') {
   const d = s.data
   const mode = d.lastMissionByMode[d.activeMode] ? d.activeMode : modes.find((k) => d.lastMissionByMode[k])
   const m = mode ? list.find((m) => m.id === d.lastMissionByMode[mode]) : null
@@ -54,12 +56,12 @@ export function home(s: StudentStore, list: Mission[]) {
         )
       : ''
   return world(
-    `<div class="top-actions"><button type="button" class="ys-pill" data-ys-install>📲 <span class="ys-wide">앱 </span>설치</button><button type="button" class="ys-pill" data-qr aria-label="QR 코드로 접속">📱 QR</button>${settingsBtn}${soundBtn(d.settings.sound)}</div>
- <div class="intro">
+    `<div class="top-actions"><details class="access"><summary class="ys-pill">${icon('map')} 접속·설치</summary><div class="access-items"><button type="button" data-ys-install>${icon('down')} 앱 설치</button><button type="button" data-qr aria-label="QR 코드로 접속">${icon('qr')} QR 접속</button></div></details>${settingsBtn}${soundBtn(d.settings.sound)}</div>
+ <div class="intro">${s.temporary ? btn('guest-mode', '공용 체험 · 마치기', 'teal guest-exit') : ''}
  <h1>${logo}<span class="sr">다섯 세계의 모험</span></h1>
  <div class="wood-title" aria-hidden="true"><i></i>다섯 세계의 모험<i></i></div>
  <div class="home-crossing">${bridge + flag + friend}</div>
- <nav class="modes" aria-label="놀이 선택">
+ ${course}<nav class="modes" aria-label="놀이 선택">
  ${resume}
  ${modes.map((mode) => btn(mode, icon(mode) + modeNames[mode] + icon('right'), mode === 'solo' ? 'honey primary' : 'cream')).join('')}
  ${btn('teacher', icon('teacher') + '교사 시연' + icon('right'), 'cream')}
@@ -101,7 +103,7 @@ export function mapView(s: StudentStore, list: Mission[], mode: Mode, index: num
   return world(
     `<header class="nav">${homeBtn}<h1>${name}</h1><div class="nav-end">${soundBtn(s.data.settings.sound)}${activityBtn}</div></header>
  <div class="map-summary">${btn('worlds', icon('left') + '세계 지도', 'teal', '세계 지도 · 뒤로가기')}<span>${icon(mode)} ${modeNames[mode]}</span>${stats(records, index)}${btn('journal', icon('book') + '모험 수첩', 'honey')}</div>
- ${mode === 'pair' ? '<div class="pair-options">' + btn('alternate-map', icon('pair') + '번갈아 놓기 ' + (s.data.settings.alternate ? '켬' : '끔'), s.data.settings.alternate ? 'honey turn-option' : 'cream turn-option', '', `aria-pressed="${s.data.settings.alternate}"`) + btn('secret-map', '비밀 작전 ' + (s.data.settings.secret ? '켬' : '끔'), s.data.settings.secret ? 'honey turn-option' : 'cream turn-option', '', `aria-pressed="${s.data.settings.secret}"`) + '</div>' : ''}
+ ${mode === 'pair' ? '<details class="partners"><summary>짝 놀이 방법 · ' + (s.data.settings.secret ? '비밀 작전' : s.data.settings.alternate ? '번갈아 놓기' : '자유롭게') + '</summary><div class="pair-options">' + btn('free-map', '자유롭게', !s.data.settings.secret && !s.data.settings.alternate ? 'honey' : 'cream') + btn('alternate-map', '번갈아 놓기', s.data.settings.alternate ? 'honey' : 'cream', '', `aria-pressed="${s.data.settings.alternate}"`) + btn('secret-map', '비밀 작전', s.data.settings.secret ? 'honey' : 'cream', '', `aria-pressed="${s.data.settings.secret}"`) + '</div><p>번갈아 놓기는 한 수씩 교대해요. 비밀 작전에서는 한 줄씩 설명하고 놓는 역할을 바꿔요.</p></details>' : ''}
  <p class="map-tip">${storyScene(index, built)}${met ? ' 수첩에서 친구를 골라요.' : ''}</p>
  <div class="trail"><svg class="pathway" aria-hidden="true" fill="none"></svg>${zones
    .map((name, i) => {
@@ -180,6 +182,7 @@ export function result(
   rescued: number[] = [],
   records: Record<string, Progress> = {},
   teamwork = false,
+  course?: Course,
 ) {
   const compare = p.phase === 'compare'
   const practice = p.phase === 'practiceResult'
@@ -193,7 +196,7 @@ export function result(
   else if (practice) label = '다시 다리를 이었어요!'
   else if (met) label = `다리 ${size}개 완성!`
   else if (!teacher && counts.bridges === 1) label = '첫 다리를 이었어요!'
-  const next = end ? '모험 기록 보기' : '다음 다리'
+  const next = course?.label(mode, m.id, end ? '모험 기록 보기' : '다음 다리') ?? '다음 다리'
   const controls = teacher
     ? btn('exit', '시연 종료', 'teal') +
       btn('boards', '두 판 비교') +
@@ -203,16 +206,26 @@ export function result(
   const extra =
     (end || met ? btn('worlds', icon('map') + '세계 지도', 'teal') : '') +
     (mode === 'pair' && !teacher ? btn('quiz-start', icon('pair') + '짝에게 문제 내기', 'teal') : '') +
+    btn('study-menu', icon('bulb') + '생각 놀이터', 'teal') +
+    '<details class="replay"><summary>다시 도전</summary><p>연습은 기록을 유지해요.' +
+    (m.allowNewCenter && !p.second ? ' 깃발은 다른 가운데로 다시 풀면 얻어요.' : '') +
+    '</p><div class="actions">' +
     (centers(m).length > 1 ? btn('center-pick', '내 숫자로 도전', 'cream') : '') +
     btn('practice', '다시 연습', 'cream', '다시 연습 · 새 숫자로') +
     (practice ? btn('original', p.second ? '두 풀이 보기' : '첫 풀이 보기') : '') +
-    (m.allowNewCenter && !p.second ? btn('retry', icon('flag') + '다른 가운데로', 'teal') : '')
+    (m.allowNewCenter && !p.second ? btn('retry', icon('flag') + '다른 가운데로', 'teal') : '') +
+    '</div></details>'
   return world(
     `${teacher ? '' : season(index, true, met || end)}<article class="sheet result ${teacher ? '' : 'student-result'} ${compare ? 'compare stage' + stage : ''}">
  <div class="result-body" ${teacher ? '' : 'tabindex="0" role="region" aria-label="풀이와 활동"'}>
  <div class="result-sound">${soundBtn(sound)}</div>
- <p class="kicker">${practice && p.variant !== undefined ? '새 숫자 연습 · ' : ''}${title(m)}${!teacher && counts.bridges === size ? '<span>' + worlds[index].name + ' 완주!</span>' : ''}</p>
+ <p class="kicker">${teacher ? '' : (course?.heading(mode, m.id) ?? '')}${practice && p.variant !== undefined ? '새 숫자 연습 · ' : ''}${title(m)}${!teacher && counts.bridges === size ? '<span>' + worlds[index].name + ' 완주!</span>' : ''}</p>
  <h1>${icon(compare ? 'flag' : 'paw')} ${label}</h1>
+ ${both ? `<div class="solutions">${[p.first!, p.second!].map((x, i) => `<section><h2>${i ? '두 번째' : '처음'} · 가운데 ${x[1]}</h2>${mini(x)}${proof(m, x)}</section>`).join('')}</div>` : `<div class="solution">${mini(b)}${proof(m, b)}</div>`}
+ <div class="question">${both ? changes(m, p.first!, p.second!, stage) : ''}<p>${both && m.id === '04' ? both.ask : m.question}</p>
+ ${both && stage > 0 ? `<p class="math">${m.id === '04' ? both.sides : `양옆　${p.first![0]}, ${p.first![2]} → ${b[0]}, ${b[2]}`}</p><p>${m.id === '04' ? both.answer : ''}</p>` : ''}
+ ${both && stage === 2 ? `<p class="math">위아래　${p.first![3]}, ${p.first![4]} → ${b[3]}, ${b[4]}</p>` : ''}
+ ${both ? btn('compare', stage === 0 ? '비교해 보기' : stage === 1 ? '위아래 살펴보기' : '가운데 다시 보기', 'teal') : ''}</div>
  ${!teacher && mode === 'pair' && !practice ? (teamwork ? highFive.replace('두 친구가 힘을 합쳤어요!', '번갈아 놓고 함께 해냈어!') : highFive) : ''}
  ${!teacher && streak >= 2 && !practice ? `<p class="success-run">${icon('paw')} ${streak}번 연속 성공!</p>` : ''}
  ${met && rescued.length ? `<div class="friend-parade" role="img" aria-label="함께 축하하는 친구들 · ${rescued.map((i) => worlds[i].animal).join(', ')}">${rescued.map(animal).join('')}</div>` : ''}
@@ -222,18 +235,13 @@ export function result(
  ${met ? `<div class="reunion"><span>${worlds[index].animal}와 만났어요!<small>${stories[index][1]} · ${gifts[index]} 선물!</small></span></div>` : ''}
  ${!compare && m.challenge === 'spare' ? `<p class="leftover">남은 숫자　<b>${m.tiles.find((v) => !b.includes(v))}</b></p>` : ''}
  ${m.previous && !compare ? `<p class="before-line">처음 세로　${line((p.source ?? m.start) as Solution, 'vertical').join(' · ')}　→　지금 세로　${line(b, 'vertical').join(' · ')}</p>` : ''}
- ${unlocked.length ? `<div class="badge-banner">${unlocked.map((b) => btn('journal', b.mark + b.name + ' 획득', 'honey')).join('')}</div>` : ''}
+ ${unlocked.length ? `<details class="reward-list"><summary>모험 보상 · ${unlocked[0].name} 획득</summary><div class="badge-banner">${unlocked.map((b) => btn('journal', b.mark + b.name + ' 획득', 'honey')).join('')}</div></details>` : ''}
  ${bonus ? bonusCard(bonus) : ''}
- ${both ? `<div class="solutions">${[p.first!, p.second!].map((x, i) => `<section><h2>${i ? '두 번째' : '처음'} · 가운데 ${x[1]}</h2>${mini(x)}${proof(m, x)}</section>`).join('')}</div>` : `<div class="solution">${mini(b)}${proof(m, b)}</div>`}
- <div class="question">${both ? changes(m, p.first!, p.second!, stage) : ''}<p>${both && m.id === '04' ? both.ask : m.question}</p>
- ${both && stage > 0 ? `<p class="math">${m.id === '04' ? both.sides : `양옆　${p.first![0]}, ${p.first![2]} → ${b[0]}, ${b[2]}`}</p><p>${m.id === '04' ? both.answer : ''}</p>` : ''}
- ${both && stage === 2 ? `<p class="math">위아래　${p.first![3]}, ${p.first![4]} → ${b[3]}, ${b[4]}</p>` : ''}
- ${both ? btn('compare', stage === 0 ? '비교해 보기' : stage === 1 ? '위아래 살펴보기' : '가운데 다시 보기', 'teal') : ''}</div>
  ${!teacher && !practice && mode === 'pair' ? `<details class="talk-tip"><summary>짝과 이야기하기</summary><p class="pair-talk">${both ? '서로 맡은 줄에서 바뀐 수를 설명해 보세요.' : '가로와 세로에서 가운데를 어떻게 썼는지 서로 말해 보세요.'}</p></details>` : ''}
  ${teacher || practice ? '' : explain(p, mode)}
  ${teacher ? '' : `<div class="actions other-actions">${extra}</div>`}
  </div>
- <div class="actions route-actions">${controls}${teacher ? '' : btn('page-result', icon('down'), 'cream page-result', '풀이 더 보기', 'hidden')}</div>
+ <div class="actions route-actions">${controls}${teacher ? '' : btn('page-result', icon('down') + '<span>풀이</span>', 'cream page-result', '풀이 더 보기', 'hidden')}</div>
  </article>`,
     'result-world',
     true,
@@ -245,8 +253,9 @@ export function activity(s: StudentStore, list: Mission[]) {
   const empty = modes.every((mode) => totals(s.data.recordsByMode[mode]).bridges === 0)
   return world(
     `<article class="sheet activity">
- <header class="nav">${homeBtn}<h1>이번 활동</h1><div class="nav-end">${soundBtn(s.data.settings.sound)}${mapBtn}</div></header>
- <div class="actions">${saveBtn}${btn('new', '새 모둠', 'teal')}</div>
+ <header class="nav">${homeBtn}<h1>나의 모험</h1><div class="nav-end">${soundBtn(s.data.settings.sound)}${mapBtn}</div></header>
+ <div class="actions">${btn('journal', icon('book') + '모험 수첩', 'honey')}${saveBtn}${btn('files', '기록 관리', 'cream')}${btn('new', '새 모둠', 'teal')}</div>
+ <h2>이번 활동</h2>
  ${empty ? `<div class="empty">${icon('paw')}<p>아직 건넌 다리가 없어요</p>${btn('map', '지도 열기', 'honey')}</div>` : ''}
  ${modes
    .map((mode) => {
@@ -256,11 +265,13 @@ export function activity(s: StudentStore, list: Mission[]) {
    .filter((m) => records[m.id] && started(records[m.id]))
    .map((m) => {
      const p = records[m.id]
-     return `<div class="record"><div>${title(m)} · ${worlds[worldOf(m.id)].name}<small>${p.first ? '완료' : '진행 중'} · 깃발 ${p.second ? '1' : '0'} · 확인 ${p.checks}회 · 힌트 ${p.maxHint}단계 · 설명 ${p.explained ? '완료' : '전'}</small></div>${p.first ? btn('question-' + mode + '-' + m.id, '질문 보기', 'cream') : btn('resume-' + mode + '-' + m.id, '이어하기', 'cream')}</div>`
+     return `<div class="record"><div>${title(m)} · ${worlds[worldOf(m.id)].name}<small>${p.first ? '완료' : '진행 중'} · 깃발 ${p.second ? '1' : '0'} · 확인 ${p.checks}회 · 힌트 ${p.maxHint}단계 · 설명 ${p.explained ? '완료' : '전'}</small>${approach(p) ? '<small>' + approach(p) + '</small>' : ''}</div>${p.first ? btn('question-' + mode + '-' + m.id, '질문 보기', 'cream') : btn('resume-' + mode + '-' + m.id, '이어하기', 'cream')}</div>`
    })
    .join('')}</section>`
    })
-   .join('')}<p class="footnote">설명은 직접 표시해요. 기록은 이 기기의 현재 브라우저에만 저장돼요.</p>
+   .join(
+     '',
+   )}<p class="footnote">설명은 직접 표시해요. ${s.temporary ? '체험을 마치면 이 기록은 사라져요.' : '기록은 이 기기의 현재 브라우저에만 저장돼요.'}</p>
  </article>`,
     'records-world',
   )

@@ -8,19 +8,22 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
     "preview": "node scripts/preview.mjs",
     "verify": "node sudari-spec/qa/verify.mjs && node sudari-spec/qa/verify.mjs ./tests/adapter.mjs",
     "test": "npm run verify && node --test tests/*.test.mjs",
     "e2e": "node tests/browser.mjs",
-    "check": "npm test && npm run build && npm run e2e"
+    "check": "npm test && npm run build && npm run e2e && node tests/release.mjs --both"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@fontsource/jua": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",
+    "@types/qrcode": "^1.5.6",
     "playwright": "^1.65.2",
     "prettier": "^3.10.3",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.34.5",
     "typescript": "^5.9.3",
     "vite": "^7.3.8"
   },

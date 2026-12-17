@@ -112,11 +112,16 @@ async function tour(type, width, height) {
       colorScheme: type === webkit ? 'dark' : 'light',
     })
     page.setDefaultTimeout(7000)
-    const click = async (a) =>
-      page
-        .locator('[data-act="' + a + '"]')
-        .first()
-        .tap()
+    const click = async (a) => {
+      const target = page.locator('[data-act="' + a + '"]').first()
+      await target.waitFor({ state: 'attached' })
+      const group = target.locator('xpath=ancestor::details[not(@open)]/summary')
+      if (await group.count()) await group.first().tap()
+      await target.tap()
+      if (a === 'map') await page.locator('.trail').waitFor()
+      if (a === 'home') await page.locator('.home').waitFor()
+      if (a === 'worlds') await page.locator('.atlas').waitFor()
+    }
     const check = async (name, bottom = false) => {
       if (bottom)
         await page.evaluate(() => {
@@ -147,6 +152,7 @@ async function tour(type, width, height) {
       ['install', '[data-ys-install]', '[data-ysi-close]'],
     ]) {
       if (name === 'install' && (await page.evaluate(() => window.YSInstall.canPrompt()))) continue
+      if (!(await page.locator(open).isVisible())) await page.locator('.access summary').tap()
       await page.locator(open).tap()
       await page.locator(close).waitFor()
       await page.evaluate(async () => {
@@ -158,6 +164,7 @@ async function tour(type, width, height) {
       await check(name + '-end', true)
       await page.locator(close).tap()
     }
+    if (await page.locator('.access[open]').count()) await page.locator('.access summary').tap()
     await click('settings')
     await check('settings')
     await check('settings-end', true)
@@ -219,6 +226,27 @@ async function tour(type, width, height) {
         await click('check')
         await check('win')
         await check('actions', true)
+        await click('study-menu')
+        await check('study')
+        await click('study-predict')
+        await check('prediction')
+        await click('study-predict-0')
+        await check('prediction-proof')
+        await click('close')
+        await click('study-menu')
+        await click('study-detect')
+        await check('detective')
+        await click('close')
+        await click('study-menu')
+        await click('study-first')
+        await check('split-clue')
+        await click('close')
+        await click('study-menu')
+        await click('study-exit')
+        await check('exit-question')
+        await click('close')
+        await page.locator('.replay summary').tap()
+        await check('replay', true)
         await click('center-pick')
         await check('center-choice')
         await click('center-play-3')
@@ -269,12 +297,18 @@ async function tour(type, width, height) {
     await check('resume')
     await click('activity')
     await check('records')
+    await click('files')
+    await check('files')
+    await click('close')
     await click('home')
     await click('teacher')
     await check('teacher')
     await click('teach')
     await check('workshop')
     await check('workshop-end', true)
+    await click('course-edit')
+    await click('course-add')
+    await check('course')
     await click('close')
     // In addition to the five representative boards, cover every sign, rule and rack in both orientations.
     if ((width === 360 && height === 800) || width === 844) {

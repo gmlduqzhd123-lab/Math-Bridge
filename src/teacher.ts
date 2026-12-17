@@ -65,7 +65,7 @@ export function teacherBar(d: Demo, large: boolean, locked: boolean, crossing: b
   )
 }
 export function teacherPanel(d: Demo, brightness: number) {
-  return `<p>지금은 ${d.active ? 'B' : 'A'}판이에요. 두 판에 다른 풀이를 놓아 보세요.</p>
+  return `${btn('course-edit', '탐험 코스 만들기', 'teal')}<p>지금은 ${d.active ? 'B' : 'A'}판이에요. 두 판에 다른 풀이를 놓아 보세요.</p>
  <div class="actions">
  ${btn('board-a', 'A판', !d.active ? 'teal' : 'cream')}${btn('board-b', 'B판', d.active ? 'teal' : 'cream')}${btn('boards', '두 판 비교', 'honey')}
  </div><p class="tool-label">예시와 발문</p><div class="actions">${btn('reveal', '한 칸 공개')}${btn('reveal-all', '전체 공개')}${btn('prompts', '발문 카드', 'teal')}</div>

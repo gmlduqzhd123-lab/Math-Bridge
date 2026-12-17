@@ -32,47 +32,51 @@ PASS 입력 자료 검증만 실행 { total: 26040, wins: 183, flags: 9 }
 11 두 배수의 만남 유효 배치 96 대표 해 24 가운데 6/12
 12 마지막 다리 유효 배치 6 대표 해 3 가운데 3/6
 PASS 앱 판정 함수 대조 { total: 26040, wins: 183, flags: 9 }
-✔ 420개 판의 움직이는 예시가 해당 규칙에 맞고 본판 숫자를 그대로 알려 주지 않는다 (147.967ms)
-✔ 두 줄 순서, 선택·교환 미리보기, 고정 칸 보호와 원본 보존 (1.4182ms)
-✔ 수달 선생님은 실제 오답으로 시작하며 420개 판에서 고치기와 다시 놓기가 된다 (49.9717ms)
-✔ 가운데 후보는 가능한 수만 보여주고 가운데를 그대로 두고 풀 수 있다 (17.5187ms)
-✔ 오늘의 모험은 같은 날 같은 진도에서 재현되고 본판 기록을 바꾸지 않는다 (45.5027ms)
-✔ 원본과 앱의 타일, 규칙, 발문 및 24개 힌트 일치 (88.4927ms)
-✔ T01/T03 고정·회수·교환·실행 취소와 타일 보존, 이력 50수 (9.7135ms)
-✔ T04–T07 미완성, 연속 제출 방지, 재도전, 실제 변화량 (0.635ms)
-✔ T08 가운데만 고정한 둘째 힌트와 재도전 예외 (0.2473ms)
-✔ T09/T14 모든 미션 완료·깃발·연습 시 원본과 통계 보존 (1.5971ms)
-✔ T10/T12 부분 복원, 손상된 값 격리 및 명시적 초기화, 저장 실패 시 보존 (1.5455ms)
-✔ 학습 도움은 선택한 규칙만 풀이하고 비교 단계마다 한 줄만 공개한다 (7.239ms)
-✔ 배지 6개는 첫 풀이와 다른 가운데 기록으로 다시 계산한다 (16.7921ms)
-✔ 기존 저장 파일은 도움 끔으로 열고 새 설정과 짝 차례는 복원한다 (0.9848ms)
-✔ 보통 첫 네 판의 빈칸 1, 2, 4, 5 및 기존 저장판 우선 (4.992ms)
-✔ 지도를 먼저 둘러본 뒤에도 단계별 안내를 제공하고 힌트를 본 판은 보존한다 (1.5674ms)
-✔ 모든 쉬움 시작판의 선택지로 해결 가능하고 도전에서는 원래 배치를 유지한다 (34.3736ms)
-✔ 360개 연습판의 규칙, 타일, 정답과 새로고침 복원 및 원본 통계 보존 (198.4017ms)
-✔ 60개 기본판과 360개 연습판에 쓰이는 한국어 안내 73종이 모두 다르다 (32.2216ms)
-✔ 두 수 힌트는 420개 판의 쉬운 선택지와 재도전 제한, 이미 놓인 숫자를 지킨다 (209.7164ms)
-✔ 짝 문제는 고정 칸과 원래 기록을 보호하고 한두 칸만 숨기며 다른 정답도 인정한다 (8.0557ms)
-✔ 효과음 10종은 짧고 서로 다르며 양쪽 끝에서 무음으로 이어진다 (43.1412ms)
-✔ 조작 결과에 따라 효과음을 정하는 버튼은 기본 클릭음을 겹치지 않는다 (0.7458ms)
+✔ 420개 판의 움직이는 예시가 해당 규칙에 맞고 본판 숫자를 그대로 알려 주지 않는다 (225.4168ms)
+✔ 두 줄 순서, 선택·교환 미리보기, 고정 칸 보호와 원본 보존 (2.3169ms)
+✔ 수달 선생님은 실제 오답으로 시작하며 420개 판에서 고치기와 다시 놓기가 된다 (92.7271ms)
+✔ 가운데 후보는 가능한 수만 보여주고 가운데를 그대로 두고 풀 수 있다 (24.9921ms)
+✔ 오늘의 모험은 같은 날 같은 진도에서 재현되고 본판 기록을 바꾸지 않는다 (70.3914ms)
+✔ 원본과 앱의 타일, 규칙, 발문 및 24개 힌트 일치 (144.2824ms)
+✔ T01/T03 고정·회수·교환·실행 취소와 타일 보존, 이력 50수 (13.7479ms)
+✔ T04–T07 미완성, 연속 제출 방지, 재도전, 실제 변화량 (1.0662ms)
+✔ T08 가운데만 고정한 둘째 힌트와 재도전 예외 (0.429ms)
+✔ T09/T14 모든 미션 완료·깃발·연습 시 원본과 통계 보존 (1.9297ms)
+✔ T10/T12 부분 복원, 손상된 값 격리 및 명시적 초기화, 저장 실패 시 보존 (9.4438ms)
+✔ 학습 도움은 선택한 규칙만 풀이하고 비교 단계마다 한 줄만 공개한다 (14.7652ms)
+✔ 배지 6개는 첫 풀이와 다른 가운데 기록으로 다시 계산한다 (22.0705ms)
+✔ 기존 저장 파일은 도움 끔으로 열고 새 설정과 짝 차례는 복원한다 (1.1292ms)
+✔ 보통 첫 네 판의 빈칸 1, 2, 4, 5 및 기존 저장판 우선 (6.7715ms)
+✔ 지도를 먼저 둘러본 뒤에도 단계별 안내를 제공하고 힌트를 본 판은 보존한다 (2.1467ms)
+✔ 모든 쉬움 시작판의 선택지로 해결 가능하고 도전에서는 원래 배치를 유지한다 (47.7635ms)
+✔ 360개 연습판의 규칙, 타일, 정답과 새로고침 복원 및 원본 통계 보존 (303.2192ms)
+✔ 다른 탭에서 쓰거나 초기화한 뒤에는 오래된 스냅샷을 거절한다 (10.0647ms)
+✔ 전체 백업 검증과 복원, 잘못된 파일 및 저장 실패 시 원래 판 유지 (3.6254ms)
+✔ 링크에는 수업 순서와 모드만 포함하고 중복·잘못된 번호는 거부한다 (0.6977ms)
+✔ 60개 다리의 예측·탐정·짝 단서와 360개 마무리 판 검산 (328.4565ms)
+✔ 60개 기본판과 360개 연습판에 쓰이는 한국어 안내 73종이 모두 다르다 (32.8042ms)
+✔ 두 수 힌트는 420개 판의 쉬운 선택지와 재도전 제한, 이미 놓인 숫자를 지킨다 (295.1034ms)
+✔ 짝 문제는 고정 칸과 원래 기록을 보호하고 한두 칸만 숨기며 다른 정답도 인정한다 (10.8248ms)
+✔ 효과음 10종은 짧고 서로 다르며 양쪽 끝에서 무음으로 이어진다 (61.5854ms)
+✔ 조작 결과에 따라 효과음을 정하는 버튼은 기본 클릭음을 겹치지 않는다 (0.8324ms)
 전체 배치 134400 정답 1607 깃발 44
-✔ 60개 미션의 모든 순열을 독립 판정과 대조하고 문제 유형별 조건을 확인한다 (221.0723ms)
-✔ 이전 12개 기록에서 60개로 확장하고 월드별 배지와 실제 직전 판을 보존한다 (14.2555ms)
-ℹ tests 25
+✔ 60개 미션의 모든 순열을 독립 판정과 대조하고 문제 유형별 조건을 확인한다 (324.1849ms)
+✔ 이전 12개 기록에서 60개로 확장하고 월드별 배지와 실제 직전 판을 보존한다 (17.9463ms)
+ℹ tests 29
 ℹ suites 0
-ℹ pass 25
+ℹ pass 29
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 631.6672
+ℹ duration_ms 838.4588
 
 > sudari-forest@1.0.0 build
-> tsc --noEmit && vite build
+> tsc --noEmit && vite build && node scripts/offline.mjs
 
 vite v7.3.8 building client environment for production...
 transforming...
-✓ 131 modules transformed.
+✓ 191 modules transformed.
 rendering chunks...
 computing gzip size...
 dist/assets/paw-Dv08FlKM.svg                            0.38 kB │ gzip:  0.23 kB
@@ -93,8 +97,8 @@ dist/sounds/hint.wav                                   13.77 kB
 dist/assets/nunito-latin-900-normal-BVB1fGs6.woff2     16.68 kB
 dist/assets/v-D1-kDRM8Qcv.mp3                          19.44 kB
 dist/assets/v-D2-DLpEOwpG.mp3                          19.59 kB
-dist/assets/v-R2-CbI7jdNQ.mp3                          20.22 kB
 dist/assets/v-R1-COLmMtx4.mp3                          20.22 kB
+dist/assets/v-R2-CbI7jdNQ.mp3                          20.22 kB
 dist/assets/v-S6-ccVMXzrD.mp3                          20.38 kB
 dist/assets/h-S10-Da6LQff1.mp3                         20.53 kB
 dist/assets/h-S9-mAdLU3kZ.mp3                          20.53 kB
@@ -114,18 +118,18 @@ dist/assets/v-S8-Dbnqsv2j.mp3                          21.32 kB
 dist/assets/h-S20-BcNORYVr.mp3                         21.47 kB
 dist/assets/v-B6-BM3seOsA.mp3                          21.63 kB
 dist/assets/v-S20-z-3sgeQj.mp3                         21.63 kB
-dist/assets/h-B4-34mP15B9.mp3                          21.79 kB
 dist/assets/h-B3-C45e-dPc.mp3                          21.79 kB
+dist/assets/h-B4-34mP15B9.mp3                          21.79 kB
 dist/assets/h-G-BbWJ6SIq.mp3                           21.94 kB
 dist/assets/h-S12-BHhPrnq3.mp3                         21.94 kB
-dist/assets/h-S15-dYG4BKrn.mp3                         21.94 kB
 dist/assets/h-S16-CQZ-o5mZ.mp3                         21.94 kB
-dist/assets/v-B3-DvEkjeef.mp3                          21.94 kB
+dist/assets/h-S15-dYG4BKrn.mp3                         21.94 kB
 dist/assets/v-B4-DpotXFFO.mp3                          21.94 kB
+dist/assets/v-B3-DvEkjeef.mp3                          21.94 kB
 dist/assets/h-S11-ToNNjg7i.mp3                         22.10 kB
 dist/assets/v-S12-DsH_k9T-.mp3                         22.10 kB
-dist/assets/v-S16-Dyy76IaP.mp3                         22.10 kB
 dist/assets/v-S15-CjsnW_OL.mp3                         22.10 kB
+dist/assets/v-S16-Dyy76IaP.mp3                         22.10 kB
 dist/assets/h-S14-Cg3khWCf.mp3                         22.26 kB
 dist/assets/h-S19-CJAlRWgM.mp3                         22.26 kB
 dist/assets/v-S11-OXjubuyg.mp3                         22.26 kB
@@ -138,11 +142,11 @@ dist/assets/h-S18-CAMSlXUf.mp3                         22.57 kB
 dist/assets/v-F12-D40G2P9P.mp3                         22.57 kB
 dist/assets/h-S13-SxIdZN0M.mp3                         22.73 kB
 dist/assets/h-S22-B40JHBem.mp3                         22.73 kB
-dist/assets/v-S18-zScblt47.mp3                         22.73 kB
 dist/assets/v-S17-BHvvx0m-.mp3                         22.73 kB
+dist/assets/v-S18-zScblt47.mp3                         22.73 kB
 dist/assets/v-S26-BohZyhzi.mp3                         22.73 kB
-dist/assets/h-F16-ChsHgewN.mp3                         22.88 kB
 dist/assets/h-F18-a2ZtsPGX.mp3                         22.88 kB
+dist/assets/h-F16-ChsHgewN.mp3                         22.88 kB
 dist/assets/h-F30-FYzZUazc.mp3                         22.88 kB
 dist/assets/h-S21-w4lxvBuD.mp3                         22.88 kB
 dist/assets/v-S13-DPGu3IBi.mp3                         22.88 kB
@@ -166,7 +170,10 @@ dist/assets/h-A-BmRJJ9z5.mp3                           31.82 kB
 dist/assets/h-Q-D45wlNSC.mp3                           31.97 kB
 dist/assets/h-M-BhvP3pxx.mp3                           32.13 kB
 dist/assets/h-X-BcfuZJK_.mp3                           32.29 kB
+dist/assets/otter-wKzBZIsl.webp                       104.31 kB
+dist/assets/forest-small-BpQGd61a.webp                200.21 kB
 dist/assets/jua-korean-400-normal-WRlc2lCz.woff2      368.17 kB
+dist/assets/forest-BmsjqG7U.webp                      433.25 kB
 dist/assets/friends-DRdOKL37.webp                     484.50 kB
 dist/assets/cave-Dg-L_hAX.webp                        521.04 kB
 dist/assets/snow-BwxGDi3G.webp                        521.70 kB
@@ -175,45 +182,41 @@ dist/assets/canyon-zFPxtdiA.webp                      591.00 kB
 dist/assets/portrait-BG1cbSDy.webp                    731.85 kB
 dist/assets/atlas-C56E5OXL.webp                       814.82 kB
 dist/assets/otter-walk-DGGJ7hCk.mp3                 1,281.15 kB
-dist/assets/otter-OlWkHgzr.png                      1,692.15 kB
-dist/assets/forest-BADbqo4A.png                     2,754.29 kB
-dist/assets/index-AbB16EuY.css                        114.88 kB │ gzip: 29.80 kB
-dist/assets/index-MKxNdlmj.js                         158.23 kB │ gzip: 59.21 kB
-✓ built in 659ms
-node tests/browser.mjs plus playful music devices student mapBack keyboard recovery fallback interrupted interaction teaching
-검증 주소 http://127.0.0.1:63520/sudari-1797373815594/
+dist/assets/index-BYQeWTKS.css                        121.14 kB │ gzip: 31.15 kB
+dist/assets/browser-CqDbEFy1.js                        25.84 kB │ gzip: 10.14 kB
+dist/assets/index-B-Y8hPR_.js                         179.14 kB │ gzip: 67.22 kB
+✓ built in 925ms
+offline 8ae477581a24f4ed 22 91
+검증 주소 http://127.0.0.1:64338/sudari-1797545314061/
 Chromium 159.0.8154.6
-PASS chromium WebAudio BGM 80.000s 기본 음소거·반복·풀이 음량·배경 정지·효과음 분리·음량 복원
 PASS chromium T08 T16 6개 화면, 터치·힌트·복합식·두 자리 수·두 줄 오답
 PASS chromium 작은 화면 8종, 미리 방문한 01·02, 번갈아 놓기, 쉬움 전환, 두 줄 단서와 고정 이동 버튼
 PASS chromium 불투명 카드 12개, 첫 진입과 08번 뒤로·무르기, 뒤로/앞으로, 이어하기와 15번 직접 링크
 PASS chromium 소리 끄기·한국어 두 규칙 재생·중단, 친구 인사, 두 수 힌트, 마지막 칸 변경·무르기, 4칸 목표, 짝 문제·다른 정답·기록 보호, 지도 위치
 PASS chromium 오늘의 모험 세 판·도장 유지, 비밀 작전 설명 교대, 미리보기·맞힌 줄 복구, 네 단계 오답 도움, 가운데 수 선택 및 활동 분리
+PASS 음성 3.6초 지연 시 읽는 줄과 자막 유지 및 종료 후 복원
+PASS 자동 예시 재생·건너뛰기·다시 보기와 다섯 세계의 수달 건너기 동작
 PASS T13 키보드 Tab, Enter, Space, Esc 단독으로 두 모드 완료, 소리·동작 설정
 PASS T12 손상 격리·복구, 읽기/쓰기 차단, 메모리 내보내기, 삭제 실패
 PASS T15 잘못된 JSON 재시도 및 두 원화 개별 누락 시 복구
 PASS 연출 중 새로고침 및 지도 이동 후 결과 보존·중복 없음
+PASS 브라우저 오류·외부 자산 요청 및 화면·접근성 검사 위반 0건
+검증 주소 http://127.0.0.1:64337/sudari-1797545314052/
+Chromium 159.0.8154.6
+PASS chromium WebAudio BGM 80.000s 기본 음소거·반복·풀이 음량·배경 정지·효과음 분리·음량 복원
 PASS 고정 받침대, 마우스·터치 드래그, 힌트 중 조작, 도움 3단계, 짝 교대, 전체 화면, 모드별 배지
 PASS 교사 확대·명도·줄 강조, 판서·지우개·취소, 미션별 A/B판, 단계 공개와 원판 보존, 발문, 시연 격리
-PASS 브라우저 오류·외부 자산 요청 및 화면·접근성 검사 위반 0건
-node tests/browser.mjs mainPath campaign extension journey lively
-검증 주소 http://127.0.0.1:63522/sudari-1797373815612/
-Chromium 159.0.8154.6
-PASS 음성 3.6초 지연 시 읽는 줄과 자막 유지 및 종료 후 복원
-PASS 자동 예시 재생·건너뛰기·다시 보기와 다섯 세계의 수달 건너기 동작
 PASS T01–06 T10–12 T16 터치, 교사 시연, 복원, 저장·삭제 및 비교
 PASS T07 T09 T14 12/12 → 9/9, 연습 보존, 전체 내보내기
 PASS chromium 확장 월드 터치, 새로고침, 남는 수, 교사 60개 미션 선택과 예시 전환
 PASS chromium 도입 4단계, 양방향 터치, 수달 반응 6종, 다리 조립, 한 줄 성공, 황금 다리 재도전·건너뛰기, 난이도와 연습 복원
 PASS 브라우저 오류·외부 자산 요청 및 화면·접근성 검사 위반 0건
-node tests/browser.mjs tour headers
-검증 주소 http://127.0.0.1:63523/sudari-1797373815615/
+검증 주소 http://127.0.0.1:64335/sudari-1797545314016/
 Chromium 159.0.8154.6
 PASS 다섯 월드 60/60, 깃발 44/44, 친구 5, 동행·교체·해제, 보너스와 실수 고치기 15/15, 완주 기념품 5개, 하이파이브, 배지 30, 앨범·모드 격리·내보내기
 PASS 미션 60개 × 화면 13종, 조작 버튼·규칙·역할 표시 및 게임판 배치 780건
 PASS 브라우저 오류·외부 자산 요청 및 화면·접근성 검사 위반 0건
-node tests/browser.mjs webkit
-검증 주소 http://127.0.0.1:63521/sudari-1797373815601/
+검증 주소 http://127.0.0.1:64336/sudari-1797545314035/
 Chromium 159.0.8154.6
 WebKit 27.2
 PASS webkit HTMLAudio BGM 80.065s 기본 음소거·반복·풀이 음량·배경 정지·효과음 분리·음량 복원
@@ -225,6 +228,11 @@ PASS webkit 오늘의 모험 세 판·도장 유지, 비밀 작전 설명 교대
 PASS webkit 확장 월드 터치, 새로고침, 남는 수, 교사 60개 미션 선택과 예시 전환
 PASS webkit 도입 4단계, 양방향 터치, 수달 반응 6종, 다리 조립, 한 줄 성공, 황금 다리 재도전·건너뛰기, 난이도와 연습 복원
 PASS 브라우저 오류·외부 자산 요청 및 화면·접근성 검사 위반 0건
+PASS chromium 키보드 초점·04 검산/질문 4종·예측·탐정·짝 단서·마무리 2종·백업 및 복원·공용 체험·교사 QR 코스
+PASS 두 탭에서 기록 유지 및 새 모둠 초기화 후 이전 탭 쓰기
+PASS 서버 종료 후 첫 방문 직후 01번
+PASS 서버 종료 후 60번과 한국어 음성
+PASS webkit 키보드 초점·04 검산/질문 4종·예측·탐정·짝 단서·마무리 2종·백업 및 복원·공용 체험·교사 QR 코스
 PASS 난이도별 10초 자동 안내, 수동 판정 보존
 PASS 12 missions, 72 practice rounds
 PASS 24 missions, 144 practice rounds
@@ -232,16 +240,10 @@ PASS 36 missions, 216 practice rounds
 PASS 48 missions, 288 practice rounds
 PASS 60 missions, 360 practice rounds
 PASS all 360 Chromium practice solutions, hint backtracking, 60 rotations and original boards
-
-node tests/readability.mjs 360 320 390
-Screens 680 text runs 18162 low 0
-node tests/readability.mjs 844 667 768
-Screens 452 text runs 10328 low 0
-PASS 1132 unique screens, 28490 text runs, 80 with the main map card background suppressed, 16 expanded discussions
-
-PASS Chromium service worker eb1ea80 -> dist, 01 cleared, 08 restored after update and resume
-PASS ZIP 115 files checked with SHA-256
-node scripts/scene.mjs
+Screens 770 text runs 18858 low 0
+Screens 506 text runs 10716 low 0
 PASS Vite 개발 서버, 11번 재도전, 교사 미션 선택
-node scripts/compare.mjs
-PASS 갤러리 이미지 90
+PASS Chromium service worker 35855e5 -> current dist, 01 complete, 08 restored after update and resume
+PASS ZIP 117 files checked with SHA-256
+PASS 1276 screens, 29574 text runs including 80 map background suppression tests and 16 expanded discussions
+PASS gallery images 90

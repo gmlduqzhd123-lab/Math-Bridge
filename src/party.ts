@@ -1,6 +1,6 @@
 import type { Bonus } from './journey.ts'
 import { animal, livelyAnimal, icon } from './art.ts'
-import otter from '../sudari-spec/art/otter.png'
+import otter from './paint/otter.webp'
 import { btn } from './controls.ts'
 import { worlds } from './catalog.ts'
 

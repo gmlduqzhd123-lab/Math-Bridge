@@ -84,7 +84,7 @@ export async function plus(browser, url, engine = 'chromium') {
     assert.equal((await record()).checks, 4)
     assert.deepEqual((await record()).board, a)
     await click('check')
-    await el('center-pick').waitFor()
+    await page.locator('.replay summary').waitFor()
     const before = await record()
     await tap('center-pick', 'center-play-3')
     await size(320, 568)

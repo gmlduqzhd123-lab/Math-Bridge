@@ -823,7 +823,7 @@ dialog.big {
     content: '';
     position: absolute;
     inset: 0;
-    background: url('../sudari-spec/art/forest.png') center/cover;
+    background: url('./paint/forest-small.webp') center/cover;
     z-index: -6;
   }
   .scene .otter {

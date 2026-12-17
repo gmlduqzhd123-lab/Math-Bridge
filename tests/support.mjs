@@ -36,6 +36,10 @@ export async function setup(browser, url, reduced = true, touch = false, init, s
   await page.goto(url)
   const el = (a) => page.locator('[data-act="' + a + '"]').first()
   const click = async (a) => {
+    if (['secret-map', 'alternate-map', 'practice', 'retry', 'center-pick', 'original'].includes(a))
+      await el(a).waitFor({ state: 'attached' })
+    const group = el(a).locator('xpath=ancestor::details[not(@open)]/summary')
+    if (await group.count()) await group.first().click()
     if (touch) await el(a).tap()
     else await el(a).click()
     // Native history traversal completes on popstate, after the button's click handler.

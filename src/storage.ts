@@ -4,7 +4,9 @@ import { validBoard, isWinningBoard, type Mission } from './rules.ts'
 export const key = 'sudari:forest:v1'
 export const modes = ['pair', 'solo'] as const
 type PerMode<T> = Record<Mode, T>
-interface Save {
+export interface Save {
+  generation?: string
+  revision?: number
   schemaVersion: 1
   contentVersion: 1
   activeMode: Mode
@@ -59,6 +61,12 @@ export function validRecord(m: Mission, p: Progress) {
       (!Number.isInteger(p.variant) || p.variant < 0 || p.variant >= variations(m).length))
   )
     return false
+  if (
+    [p.twoChoices, p.placedTogether].some((v) => v !== undefined && (!Number.isSafeInteger(v) || v < 0)) ||
+    (p.exitCheck !== undefined && !['solo', 'help', 'retry'].includes(p.exitCheck)) ||
+    [p.independent, p.guidedStart].some((v) => v !== undefined && typeof v !== 'boolean')
+  )
+    return false
   const active = playingMission(m, p)
   if (
     (p.mistakes !== undefined && (!Number.isSafeInteger(p.mistakes) || p.mistakes < 0)) ||
@@ -110,6 +118,9 @@ export function validRecord(m: Mission, p: Progress) {
 export const warning = '지금은 이 탭에서만 진행돼요. 닫기 전에 기록을 내려받으세요.'
 export class StudentStore {
   data: Save
+  private snapshot: string | null = null
+  temporary = false
+  stale = false
   blocked = false
   badRoot = false
   deletionFailed = false
@@ -121,6 +132,7 @@ export class StudentStore {
     try {
       this.storage = storage ?? window.localStorage
       raw = this.storage.getItem(key)
+      this.snapshot = raw
     } catch {
       this.blocked = true
       return
@@ -138,6 +150,9 @@ export class StudentStore {
         !object(d.recordsByMode)
       )
         throw Error()
+      if (typeof d.generation === 'string' && /^[a-f0-9-]{36}$/.test(d.generation))
+        this.data.generation = d.generation
+      if (Number.isSafeInteger(d.revision) && d.revision! >= 0) this.data.revision = d.revision
       this.data.activeMode = d.activeMode
       if (typeof d.stamp === 'number' && Number.isSafeInteger(d.stamp)) this.data.stamp = d.stamp
       this.data.settings = {
@@ -225,7 +240,16 @@ export class StudentStore {
     prepareStart(m, p, d.settings.difficulty)
     return (records[m.id] = p)
   }
+  changed() {
+    if (this.temporary || this.blocked) return false
+    try {
+      return this.snapshot !== this.storage!.getItem(key)
+    } catch {
+      return true
+    }
+  }
   save() {
+    if (this.temporary) return true
     if (this.badRoot || this.blocked) return false
     // Write back damaged entries unmodified until the user chooses to discard them.
     const copy = structuredClone(this.data)
@@ -233,7 +257,16 @@ export class StudentStore {
       Object.assign(copy.recordsByMode[mode], Object.fromEntries(this.damaged[mode]))
     }
     try {
-      this.storage!.setItem(key, JSON.stringify(copy))
+      // The storage event may still be queued in a background tab.
+      if (this.snapshot !== this.storage!.getItem(key)) {
+        this.stale = true
+        return false
+      }
+      copy.revision = (copy.revision ?? 0) + 1
+      const next = JSON.stringify(copy)
+      this.storage!.setItem(key, next)
+      this.snapshot = next
+      this.data.revision = copy.revision
       return true
     } catch {
       this.blocked = true
@@ -244,9 +277,17 @@ export class StudentStore {
     this.damaged[mode].delete(id)
     return this.save()
   }
+  restore(data: Save) {
+    if (this.temporary || this.problem) return false
+    const prev = this.data
+    this.data = { ...structuredClone(data), generation: crypto.randomUUID() }
+    if (this.save()) return true
+    this.data = prev
+    return false
+  }
   clear() {
     const prev = this.data
-    this.data = { ...blank(), settings: prev.settings }
+    this.data = { ...blank(), settings: prev.settings, generation: crypto.randomUUID() }
     const damaged = this.damaged,
       badRoot = this.badRoot
     this.badRoot = false
@@ -283,15 +324,16 @@ export class StudentStore {
   }
 }
 export function download(store: StudentStore) {
+  downloadJson(store.exportActivity(), 'activity')
+}
+export function downloadJson(data: unknown, kind: string) {
   const d = new Date()
   const date = [d.getFullYear(), d.getMonth() + 1, d.getDate()]
     .map((n) => String(n).padStart(2, '0'))
     .join('')
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(
-    new Blob([JSON.stringify(store.exportActivity(), null, 2)], { type: 'application/json' }),
-  )
-  link.download = `sudari-activity-${date}.json`
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  link.download = `sudari-${kind}-${date}.json`
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10000)
 }

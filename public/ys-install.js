@@ -119,6 +119,7 @@
     var back = null, lastFocus = null;
     function close() {
         if (!back) return;
+        document.getElementById('app').inert = false;
         back.remove();
         back = null;
         document.removeEventListener('keydown', onKey, true);
@@ -142,6 +143,7 @@
         back.addEventListener('click', function (e) {
             if (e.target === back || (e.target.closest && e.target.closest('[data-ysi-close]'))) close();
         });
+        document.getElementById('app').inert = true;
         document.body.appendChild(back);
         document.addEventListener('keydown', onKey, true);
         back.querySelector('[data-ysi-close]').focus();

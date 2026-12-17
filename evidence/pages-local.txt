@@ -2,7 +2,7 @@ http://127.0.0.1:4173/Math-Bridge/
 http://127.0.0.1:4173/Math-Bridge/assets/atlas-C56E5OXL.webp
 http://127.0.0.1:4173/Math-Bridge/assets/canyon-zFPxtdiA.webp
 http://127.0.0.1:4173/Math-Bridge/assets/cave-Dg-L_hAX.webp
-http://127.0.0.1:4173/Math-Bridge/assets/forest-BADbqo4A.png
+http://127.0.0.1:4173/Math-Bridge/assets/forest-BmsjqG7U.webp
 http://127.0.0.1:4173/Math-Bridge/assets/friends-DRdOKL37.webp
 http://127.0.0.1:4173/Math-Bridge/assets/grain-1RIVoFoZ.svg
 http://127.0.0.1:4173/Math-Bridge/assets/h-A-BmRJJ9z5.mp3
@@ -41,13 +41,13 @@ http://127.0.0.1:4173/Math-Bridge/assets/h-S7-C_0MycjZ.mp3
 http://127.0.0.1:4173/Math-Bridge/assets/h-S8-Cr21CCxn.mp3
 http://127.0.0.1:4173/Math-Bridge/assets/h-S9-mAdLU3kZ.mp3
 http://127.0.0.1:4173/Math-Bridge/assets/h-X-BcfuZJK_.mp3
-http://127.0.0.1:4173/Math-Bridge/assets/index-AbB16EuY.css
-http://127.0.0.1:4173/Math-Bridge/assets/index-MKxNdlmj.js
+http://127.0.0.1:4173/Math-Bridge/assets/index-B-Y8hPR_.js
+http://127.0.0.1:4173/Math-Bridge/assets/index-BYQeWTKS.css
 http://127.0.0.1:4173/Math-Bridge/assets/jua-korean-400-normal-WRlc2lCz.woff2
 http://127.0.0.1:4173/Math-Bridge/assets/lake-D6kTWacF.webp
 http://127.0.0.1:4173/Math-Bridge/assets/missions-53yYVRlX.json
 http://127.0.0.1:4173/Math-Bridge/assets/nunito-latin-900-normal-BVB1fGs6.woff2
-http://127.0.0.1:4173/Math-Bridge/assets/otter-OlWkHgzr.png
+http://127.0.0.1:4173/Math-Bridge/assets/otter-wKzBZIsl.webp
 http://127.0.0.1:4173/Math-Bridge/assets/portrait-BG1cbSDy.webp
 http://127.0.0.1:4173/Math-Bridge/assets/snow-BwxGDi3G.webp
 http://127.0.0.1:4173/Math-Bridge/assets/teaching-DU5ZoM33.json
@@ -92,4 +92,4 @@ http://127.0.0.1:4173/Math-Bridge/ys-install.js
 http://127.0.0.1:4173/Math-Bridge/ys-qr.js
 PASS 1024×768 및 390×844 · 세계 지도 가로·세로, 04번 복원과 힌트 2단계, 앨범 5개 풍경, 60번 새로고침과 원화, 경로 오류 0
 PASS 음소거 중 음원 요청 없음, 한국어 규칙 음원 73종 디코딩과 소리 신호 확인
-PASS 배포 파일 115개와 로컬 HTTP 응답 바이트 일치, MP3·WAV·WebP 형식 확인
+PASS 배포 파일 117개와 로컬 HTTP 응답 바이트 일치, MP3·WAV·WebP 형식 확인

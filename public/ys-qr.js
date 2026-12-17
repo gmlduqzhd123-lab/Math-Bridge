@@ -50,12 +50,14 @@
         img.alt = appName() + ' 주소 QR 코드';
         function close() {
             document.removeEventListener('keydown', onKey);
-            back.remove();
+            document.getElementById('app').inert = false;
+        back.remove();
             if (last && last.focus) last.focus();
         }
         function onKey(e) { if (e.key === 'Escape') close(); }
         back.addEventListener('click', function (e) { if (e.target === back || e.target.closest('.yq-close')) close(); });
         document.addEventListener('keydown', onKey);
+        document.getElementById('app').inert = true;
         document.body.appendChild(back);
         back.querySelector('.yq-close').focus();
     }

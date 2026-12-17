@@ -10,8 +10,6 @@ import { greet } from './party.ts'
 import {
   bonusFor,
   type Bonus,
-  difficulties,
-  difficultyHelp,
   practiceHints,
   prepareStart,
   playingMission,
@@ -20,7 +18,7 @@ import {
 } from './journey.ts'
 import { bindInk, newDemo, prompts, teacherPanel, type Demo } from './teacher.ts'
 import { badges, journal, mountTrail } from './adventure.ts'
-import { aids, expression } from './learning.ts'
+import { expression } from './learning.ts'
 import { axes } from './rules.ts'
 import './style.css'
 import './screens.css'
@@ -51,7 +49,14 @@ import './student.css'
 import './playful.css'
 import './adventure-plus.css'
 import { completed, previewAt, showExample, suggestSpace } from './lesson.ts'
-import { download, modes, StudentStore } from './storage.ts'
+import { Inquiry } from './inquiry.ts'
+import './polish.css'
+import { Course } from './course.ts'
+import { settingsView, audioLabel } from './settings.ts'
+import { navigation } from './navigation.ts'
+import { checkOffline, trapOverlay } from './offline.ts'
+import { readStore, recordActions } from './record-actions.ts'
+import { key, download, modes, StudentStore } from './storage.ts'
 import {
   activity,
   examples,
@@ -97,6 +102,8 @@ let mode: Mode = 'pair',
 let review: { m: Mission; p: Progress; mode: Mode } | null = null
 let world = 0
 let bonus: Bonus | undefined
+const inquiry = new Inquiry()
+let course: Course
 let dayTrip: Extra[] = []
 let dateOfTrip = 0
 let quiz: Riddle | undefined
@@ -168,6 +175,7 @@ function close() {
   focus(opener)
   review = null
   fork = undefined
+  inquiry.reset()
   quiz = undefined
   dayTrip = []
 }
@@ -202,9 +210,45 @@ function watchResult(body: HTMLElement) {
 function problem() {
   modal('저장 안내', problemInfo(store))
 }
+function resetHome() {
+  close()
+  history.replaceState({ sudari: ['home'] }, '', '#home')
+  route()
+  syncAudio(store.data.settings)
+}
+function refreshShared() {
+  if (!store || !store.changed()) return
+  const old = store
+  store = readStore(list)
+  if (old.data.generation !== store.data.generation || store.problem) {
+    resetHome()
+    if (store.problem) problem()
+    else say('다른 탭에서 모둠 기록을 바꿨어요.')
+    return
+  }
+  // A different tab can update a different mission. Refresh without saving or stealing navigation.
+  if (screen === 'play' && !options.teacher) {
+    const record = store.data.recordsByMode[mode][mission.id]
+    if (!record) {
+      resetHome()
+      return
+    }
+    const changed = JSON.stringify(record) !== JSON.stringify(p)
+    p = record
+    mission = playingMission(list[Number(p.id) - 1], p)
+    if (!changed) return
+    clearTransient()
+    close()
+  } else if (options.teacher) return
+  else close()
+  draw()
+  syncAudio(store.data.settings)
+}
+const handleRecords = recordActions(dialog, modal, resetHome)
 function save() {
   const blocked = store.blocked
   store.save()
+  if (store.stale) queueMicrotask(refreshShared)
   if (!blocked && store.blocked) problem()
 }
 function clearTransient() {
@@ -340,7 +384,7 @@ function draw(target?: string, goTop = false) {
   document.body.classList.toggle('reduced', store.data.settings.reduced)
   puzzleMix(screen === 'play' && (editing(p) || options.crossing))
   let view = ''
-  if (screen === 'home') view = home(store, list)
+  if (screen === 'home') view = home(store, list, course.home())
   else if (screen === 'worlds') view = atlas(store, mode)
   else if (screen === 'map') view = mapView(store, list, mode, world)
   else if (screen === 'activity') view = activity(store, list)
@@ -365,6 +409,7 @@ function draw(target?: string, goTop = false) {
       rescued,
       store.data.recordsByMode[mode],
       options.alternate && p.turn !== undefined,
+      course,
     )
   }
   const previousScroll = goTop ? 0 : main.querySelector('.result-body')?.scrollTop
@@ -547,55 +592,9 @@ function route() {
     if (!options.teacher && store.damaged[mode].has(mission.id)) problem()
   }
 }
-// Store only our own route names. Returning to the map must not put the board
-// behind it a second time in the browser's history.
-function trailFor(path: string) {
-  const [view, who, id] = path.split('/')
-  if (path === 'home') return ['home']
-  if (modes.includes(who as Mode)) {
-    const worldsPath = 'worlds/' + who
-    if (view === 'worlds') return ['home', worldsPath]
-    if (view === 'map') return ['home', worldsPath, path]
-    if (view === 'play' && list.some((m) => m.id === id))
-      return ['home', worldsPath, 'map/' + who + '/' + (worldOf(id) + 1), path]
-  }
-  return ['home', path]
-}
-function rememberRoute(trail: string[], replace = false) {
-  history[replace ? 'replaceState' : 'pushState']({ sudari: trail }, '', '#' + trail.at(-1))
-}
-function initRoutes() {
-  history.scrollRestoration = 'manual'
-  const path = location.hash.slice(1) || 'home'
-  // Reloading a saved game keeps its existing Back and Forward entries.
-  if (history.state?.sudari?.at(-1) === path) return
-  if (path === 'home') {
-    history.replaceState({ sudari: ['home'] }, '')
-    return
-  }
-  const trail = trailFor(path)
-  for (let i = 1; i <= trail.length; i++) rememberRoute(trail.slice(0, i), i === 1)
-}
+let nav: ReturnType<typeof navigation>
 function go(path: string, replace = false) {
-  if (screen === 'map') mapPositions.set(location.hash, window.scrollY)
-  const current: string[] = history.state?.sudari ?? []
-  const ancestor = current.indexOf(path)
-  if (ancestor >= 0 && ancestor < current.length - 1) {
-    close()
-    history.go(ancestor - current.length + 1)
-    return
-  }
-  const next = path === 'activity' ? [...current, path] : trailFor(path)
-  let common = 0
-  while (common < current.length && current[common] === next[common]) common++
-  if (!current.length) {
-    // A hash change outside the game has no known ancestors.
-    rememberRoute([path], replace)
-  } else if (common < next.length) {
-    for (let i = common + 1; i <= next.length; i++)
-      rememberRoute(next.slice(0, i), i === common + 1 && (replace || common < current.length))
-  }
-  route()
+  nav.go(path, replace)
 }
 function finish() {
   clearTransient()
@@ -603,6 +602,12 @@ function finish() {
   say(main.querySelector('h1')?.textContent || '다리를 이었어요')
 }
 function afterMove(target: string, quickSlot: number | null = null) {
+  if (
+    !options.teacher &&
+    p.phase === 'play' &&
+    (options.difficulty === 0 || options.aid > 0 || (p.intro && options.difficulty !== 2))
+  )
+    p.guidedStart = true
   const animate = store.data.settings.reduced ? null : rememberTiles(main)
   clearTransient()
   options.quickSlot = quickSlot
@@ -711,6 +716,12 @@ function playAction(a: string) {
       p.mistakes = (p.mistakes ?? 0) + 1
       p.held = axes.find((a) => completed(mission, p.board, a))
     }
+    if (outcome === 'success' && !options.teacher && p.phase === 'firstResult') {
+      p.guidedStart = Boolean(
+        (p.intro && options.difficulty !== 2) || options.difficulty === 0 || options.aid > 0 || p.guidedStart,
+      )
+      p.independent = !p.guidedStart && !p.maxHint && !p.placedTogether && !p.twoChoices
+    }
     if (outcome !== 'duplicate') persist()
     if (outcome !== 'success') {
       effect('again')
@@ -753,6 +764,10 @@ function playAction(a: string) {
       if (guided) {
         hint(p)
         hint(p)
+        persist()
+      }
+      if (p.phase !== 'practice') {
+        p.twoChoices = (p.twoChoices ?? 0) + 1
         persist()
       }
       const help = guided && (p.mistakes ?? 0) >= 4
@@ -843,6 +858,23 @@ function playAction(a: string) {
       )
   }
   if (a === 'next') {
+    const index = course.index(mode, mission.id)
+    if (index >= 0 && course.plan) {
+      const next = course.plan.ids[index + 1]
+      if (next) go('play/' + mode + '/' + next)
+      else
+        modal(
+          '코스를 마쳤어요!',
+          '<p>' +
+            course.plan.ids.join(' → ') +
+            '</p><p>어떤 규칙이 기억에 남나요?</p><div class="actions">' +
+            btn('home', '처음으로') +
+            btn('activity', '활동 보기', 'honey') +
+            btn('study-exit', '마무리 다리', 'teal') +
+            '</div>',
+        )
+      return
+    }
     const next = list[Number(mission.id)]
     go(Number(mission.id) % size === 0 ? 'activity' : next ? 'play/' + mode + '/' + next.id : 'activity')
   }
@@ -872,9 +904,6 @@ function playAction(a: string) {
       `<p>${notes[mission.id].teacherNote}</p>${!mission.allowNewCenter ? '<p>가능한 가운데 수가 하나뿐이라 다른 배치를 만들어도 깃발은 주어지지 않아요.</p>' : ''}<p>발문 · ${mission.question}</p>`,
     )
 }
-function audioLabel(on: boolean) {
-  return icon(on ? 'sound' : 'mute') + (on ? '소리 켜짐' : '소리 꺼짐')
-}
 function updateSpeakers() {
   const on = store.data.settings.sound
   options.sound = on
@@ -892,27 +921,8 @@ function updateSpeakers() {
   }
 }
 function settings() {
-  const d = store.data.settings
-  modal(
-    '놀이 설정',
-    `<div class="audio-panel">
-  ${btn('audio', audioLabel(d.sound), 'cream', '', `aria-pressed="${d.sound}"`)}
-  <label for="music-volume">배경 음악 <strong id="music-value">${d.musicVolume ? d.musicVolume + '%' : '끔'}</strong></label>
-  <input id="music-volume" aria-label="배경 음악 크기" type="range" min="0" max="100" step="5" value="${d.musicVolume}">
-  <label for="effects-volume">효과음 <strong id="effects-value">${d.effectsVolume ? d.effectsVolume + '%' : '끔'}</strong></label>
-  <input id="effects-volume" aria-label="효과음 크기" type="range" min="0" max="100" step="5" value="${d.effectsVolume}">
-  </div>${options.teacher ? '' : `<fieldset class="assist-config difficulty"><legend>난이도</legend><div class="actions">${difficulties.map((name, i) => btn('difficulty-' + i, name, d.difficulty === i ? 'teal' : 'cream', '', `aria-pressed="${d.difficulty === i}"`)).join('')}</div><p>${difficultyHelp[d.difficulty]}</p></fieldset>`}<fieldset class="assist-config"><legend>학습 도움</legend><div class="actions">${aids.map((label, i) => btn('aid-' + i, label, i === d.aid ? 'teal' : 'cream', '', `aria-pressed="${i === d.aid}"`)).join('')}</div>
-    <p>${['확인을 누를 때 두 규칙을 검사해요.', '놓은 숫자로 두 식을 만들어요.', '현재 합과 차이, 계산값도 표시해요.'][d.aid]}</p>
-    ${!options.teacher ? btn('by-line', '한 줄씩 풀기 ' + (d.difficulty === 0 || d.byLine ? '켬' : '끔'), d.byLine || d.difficulty === 0 ? 'teal' : 'cream', '', d.difficulty === 0 ? 'disabled aria-pressed="true"' : `aria-pressed="${d.byLine}"`) + '<p>가로부터 한 줄씩 비춰요. 쉬움에서는 항상 켜져요.</p>' : ''}
-    ${btn('alternate', '번갈아 놓기 ' + (d.alternate ? '켬' : '끔'), d.alternate ? 'teal' : 'cream', '', `aria-pressed="${d.alternate}"`)}
-    <p>짝과 도전에서 한 수마다 다음 친구를 알려요.</p></fieldset><div class="actions">
- ${btn('motion', '동작 줄이기 ' + (d.reduced ? '켬' : '끔'), 'cream', '', `aria-pressed="${d.reduced}"`)}
- ${btn('fullscreen', document.fullscreenElement ? '전체 화면 종료' : '전체 화면', 'teal')}
- ${btn('help', '놀이 방법', 'teal')}
- ${screen === 'play' && editing(p) ? btn('reset', '판 다시 놓기', 'honey') : ''}
- ${screen === 'play' && p.phase === 'practice' ? btn('original', '저장한 풀이 보기') : ''}
- </div>`,
-  )
+  modal('놀이 설정', settingsView(store, screen, p, options.teacher))
+  if (screen === 'home') void checkOffline()
 }
 function questionDialog() {
   const r = review!
@@ -994,7 +1004,14 @@ function demoAction(a: string, d: Demo) {
   return true
 }
 function handle(a: string) {
+  if (course.handle(a, list, dialog, modal, go, draw)) return
+  if (a === 'offline') {
+    void checkOffline(true)
+    return
+  }
+  if (handleRecords(a, store, list)) return
   const resultOpen = screen === 'play' && !options.teacher && !editing(p) && !options.crossing
+  if (resultOpen && inquiry.handle(a, mission, p, mode === 'pair', modal, save)) return
   if (a === 'center-pick' && resultOpen) {
     modal(
       '내 숫자로 도전',
@@ -1095,7 +1112,10 @@ function handle(a: string) {
   }
   if (a === 'place-together' && fork && dialog.open) {
     const value = fork.choices.find((v) => fork!.valid.includes(v))
-    if (value !== undefined) handle('choose-' + value)
+    if (value !== undefined) {
+      if (p.phase !== 'practice') p.placedTogether = (p.placedTogether ?? 0) + 1
+      handle('choose-' + value)
+    }
     return
   }
   if (a.startsWith('choose-') && fork && dialog.open) {
@@ -1218,7 +1238,10 @@ function handle(a: string) {
       '모험 수첩 · ' + modeNames[mode],
       album(records, w, store.data.companions[mode]) +
         wardrobe(w, earned, store.data.gifts[mode]) +
-        journal(records, w),
+        journal(records, w) +
+        (screen === 'activity'
+          ? ''
+          : '<div class="actions">' + btn('activity', '이번 활동 기록', 'teal') + '</div>'),
       'big album',
       a === 'journal' ? 'close' : a,
     )
@@ -1302,12 +1325,20 @@ function handle(a: string) {
     return
   }
   if (a === 'erase') {
-    if (store.clear()) go('home', true)
+    if (store.clear()) resetHome()
     else
       modal(
         '기록을 지우지 못했어요',
         '<p>브라우저 저장 설정을 확인해 주세요. 지금 기록은 남겨 두었어요.</p>' + saveBtn,
       )
+    return
+  }
+  if (a === 'free-map' && screen === 'map' && mode === 'pair') {
+    store.data.settings.secret = false
+    store.data.settings.alternate = false
+    save()
+    draw()
+    say('순서 없이 함께 놓아요.')
     return
   }
   if (a === 'secret-map' && screen === 'map' && mode === 'pair') {
@@ -1445,7 +1476,11 @@ dialog.addEventListener('change', (e) => {
 })
 let recentTap = { act: '', stamp: 0 }
 document.addEventListener('click', (e) => {
+  if (store?.changed()) refreshShared()
+  const access = main.querySelector<HTMLDetailsElement>('.access[open]')
+  if (access && !access.contains(e.target as Node)) access.open = false
   const target = (e.target as Element).closest('button, summary')
+  if (target && !target.isConnected) return
   const a = actionOf(e.target as Element)
   if (a && e.detail > 0) {
     const tapKey = location.hash + ':' + a + ':' + (target?.getAttribute('data-value') ?? '')
@@ -1474,6 +1509,7 @@ document.addEventListener('click', (e) => {
     trigger = ''
   }
 })
+document.addEventListener('keydown', trapOverlay)
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !dialog.open && options.destination !== null) {
     options.destination = null
@@ -1514,8 +1550,16 @@ async function load() {
     main.querySelector('button')!.onclick = () => void load()
     return
   }
-  store = new StudentStore(list, matchMedia('(prefers-reduced-motion: reduce)').matches)
-  initRoutes()
+  store = readStore(list)
+  course = new Course(list)
+  window.addEventListener('storage', (e) => {
+    if (e.key === key || e.key === null) refreshShared()
+  })
+  window.addEventListener('focus', refreshShared)
+  nav = navigation(list, route, close, () => {
+    if (screen === 'map') mapPositions.set(location.hash, window.scrollY)
+  })
+  nav.initRoutes()
   window.addEventListener('popstate', route)
   document.addEventListener('visibilitychange', () => syncAudio(store.data.settings))
   window.addEventListener('pagehide', () => {
@@ -1524,6 +1568,10 @@ async function load() {
   })
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) {
+      if (store.changed()) {
+        refreshShared()
+        return
+      }
       route()
       syncAudio(store.data.settings)
     }

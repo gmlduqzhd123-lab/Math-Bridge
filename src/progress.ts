@@ -5,6 +5,11 @@ export type Phase = 'play' | 'firstResult' | 'retry' | 'compare' | 'practice' | 
 export interface Progress extends Editing {
   turn?: 1 | 2
   mistakes?: number
+  twoChoices?: number
+  placedTogether?: number
+  independent?: boolean
+  guidedStart?: boolean
+  exitCheck?: 'solo' | 'help' | 'retry'
   held?: 'horizontal' | 'vertical'
   intro?: 1 | 2 | 3
   variant?: number

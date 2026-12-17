@@ -11,6 +11,8 @@ try {
     reducedMotion: 'reduce',
   })
   page.setDefaultTimeout(4000)
+  // Development dependencies may be bundled on the first navigation.
+  page.setDefaultNavigationTimeout(30000)
   page.on('pageerror', console.error)
   await page.goto(vite.resolvedUrls.local[0])
   await page.waitForSelector('.home')
@@ -38,6 +40,7 @@ try {
     await tap('slot-' + i)
   }
   await tap('check')
+  await page.locator('.replay summary').tap()
   await tap('retry')
   await tap('home')
   await size(360, 800)

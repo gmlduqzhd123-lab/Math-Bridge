@@ -1,6 +1,6 @@
 import { costume } from './gifts.ts'
 import { gear } from './habitat.ts'
-import fur from '../sudari-spec/art/otter.png'
+import fur from './paint/otter.webp'
 
 // The original painting is 1254 × 1254. Each joint has its own pivot and an
 // overlapping section under the next joint, so steps never squash the face.

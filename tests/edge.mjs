@@ -266,7 +266,7 @@ export async function fallback(browser, url) {
       url,
       true,
       false,
-      (p) => p.route('**/' + file + '-*.png', (r) => r.abort()),
+      (p) => p.route('**/' + file + '-*.webp', (r) => r.abort()),
       'block',
     )
     await g.load()

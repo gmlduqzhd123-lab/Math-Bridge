@@ -3,8 +3,9 @@ import canyon from './paint/canyon.webp'
 import snow from './paint/snow.webp'
 import cave from './paint/cave.webp'
 import pets from './paint/friends.webp'
-import forest from '../sudari-spec/art/forest.png'
-import otter from '../sudari-spec/art/otter.png'
+import forest from './paint/forest.webp'
+import small from './paint/forest-small.webp'
+import otter from './paint/otter.webp'
 const glyphs: Record<string, string> = {
   undo: '<path stroke-width="4" d="M7 10h7.5a5 5 0 0 1 0 10H11"/><path fill="currentColor" d="M10 4 3 10l7 6z"/>',
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-6v6h6"/>',
@@ -20,6 +21,7 @@ const glyphs: Record<string, string> = {
   teacher: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="m6 22 4-5m8 5-4-5M7 10l3 2 6-5"/>',
   pair: '<circle cx="8" cy="7" r="4"/><path d="M1 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 2q5 1 5 7"/>',
   solo: '<circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/>',
+  qr: '<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3m-7 4h4m3 0h.1"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M10 2h4l1 3 2 1 3-.3 2 3.5-2 2v2l2 2-2 3.5-3-.4-2 1-1 3h-4l-1-3-2-1-3 .4-2-3.5 2-2v-2l-2-2 2-3.5 3 .3 2-1z"/>',
   flag: '<path stroke="#75390e" d="M5 22V2"/><path stroke="#b22c12" fill="#ff513a" d="M6 3c7-4 8 5 16 1q-4 9-10 7l-6-1z"/>',
   bridge: '<path d="M2 5v15M22 5v15M2 9q10 6 20 0M2 16q10 6 20 0M7 11v7m5-6v7m5-8v7"/>',
@@ -55,7 +57,7 @@ const riverLight = `<div class="ambience" aria-hidden="true"><i class="waterfall
   )}${[0, 1].map((i) => `<svg class="leaf l${i}" viewBox="0 0 30 30"><path d="M4 25Q1 5 27 3Q28 27 4 25" fill="${i ? '#ffdc40' : '#b6ed43'}" stroke="#65941a"/><path d="M0 29L21 10" stroke="#6d8c1e" stroke-width="2"/></svg>`).join('')}</div>`
 export const landscapes = [forest, lake, canyon, snow, cave]
 export const backdrop = (world = 0) =>
-  `<img class="forest" alt="" src="${landscapes[world]}" draggable="false" fetchpriority="high">${riverLight}`
+  `<img class="forest" alt="" src="${landscapes[world]}" ${world === 0 ? `srcset="${small} 960w, ${forest} 1536w" sizes="(max-width: 640px) 96vw, 100vw"` : ''} draggable="false" fetchpriority="high">${riverLight}`
 export function animal(i: number) {
   const left = [0, 382, 756, 1278, 1732][i]
   const width = [420, 360, 520, 454, 440][i]
