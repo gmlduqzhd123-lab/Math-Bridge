@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import assert from 'node:assert/strict'
-const vite = await createServer({ server: { host: '127.0.0.1', port: 5195 } })
+const vite = await createServer({ server: { host: '127.0.0.1', port: 5195, watch: null } })
 await vite.listen()
 const b = await chromium.launch()
 try {
@@ -42,14 +42,18 @@ try {
   await tap('check')
   await page.locator('.replay summary').tap()
   await tap('retry')
+  await tap('menu')
   await tap('home')
+  await page.waitForSelector('.home')
   await size(360, 800)
   await snap('resume')
   await tap('resume-pair-11')
   await snap('retry')
   await size(768, 1024)
   await snap('portrait')
+  await tap('menu')
   await tap('home')
+  await page.waitForSelector('.home')
   await snap('home-port')
   await size(1280, 800)
   await tap('teacher')

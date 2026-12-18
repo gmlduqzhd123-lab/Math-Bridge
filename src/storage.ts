@@ -1,3 +1,4 @@
+import { decksFor } from './cards.ts'
 import { playingMission, prepareStart, variations, type Difficulty } from './journey.ts'
 import { fresh, started, editing, type Progress, type Mode } from './progress.ts'
 import { validBoard, isWinningBoard, type Mission } from './rules.ts'
@@ -14,6 +15,7 @@ export interface Save {
   stamp?: number
   companions: PerMode<number | null>
   settings: {
+    simpleWords: boolean
     difficulty: Difficulty
     sound: boolean
     musicVolume: number
@@ -34,6 +36,7 @@ const blank = (reduced = false): Save => ({
   gifts: { pair: null, solo: null },
   companions: { pair: null, solo: null },
   settings: {
+    simpleWords: true,
     difficulty: 1,
     sound: false,
     musicVolume: 45,
@@ -67,7 +70,12 @@ export function validRecord(m: Mission, p: Progress) {
     [p.independent, p.guidedStart].some((v) => v !== undefined && typeof v !== 'boolean')
   )
     return false
-  const active = playingMission(m, p)
+  const original = playingMission(m, p)
+  if (!Array.isArray(p.undo) || p.undo.length > 50) return false
+  const active =
+    validBoard(original, p.board) && p.undo.every((b) => validBoard(original, b))
+      ? original
+      : { ...original, tiles: decksFor(original)[1] }
   if (
     (p.mistakes !== undefined && (!Number.isSafeInteger(p.mistakes) || p.mistakes < 0)) ||
     (p.held !== undefined && p.held !== 'horizontal' && p.held !== 'vertical') ||
@@ -75,8 +83,6 @@ export function validRecord(m: Mission, p: Progress) {
     (p.turn !== undefined && p.turn !== 1 && p.turn !== 2) ||
     !validBoard(active, p.board) ||
     (p.source !== undefined && (!m.previous || !isWinningBoard({ ...m, vertical: m.previous }, p.source))) ||
-    !Array.isArray(p.undo) ||
-    p.undo.length > 50 ||
     p.undo.some((b) => !validBoard(active, b)) ||
     !Number.isSafeInteger(p.checks) ||
     p.checks < 0 ||
@@ -156,6 +162,7 @@ export class StudentStore {
       this.data.activeMode = d.activeMode
       if (typeof d.stamp === 'number' && Number.isSafeInteger(d.stamp)) this.data.stamp = d.stamp
       this.data.settings = {
+        simpleWords: d.settings.simpleWords !== false,
         difficulty: [0, 1, 2].includes(d.settings.difficulty) ? d.settings.difficulty : 1,
         sound: d.settings.sound,
         musicVolume:

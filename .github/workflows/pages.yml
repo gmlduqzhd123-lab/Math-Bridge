@@ -29,6 +29,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: node tests/release.mjs
+      - run: node tests/feedback.mjs
       - run: node tests/browser.mjs mapBack recovery
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -70,3 +71,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node scripts/check-deployed.mjs
       - run: node tests/release.mjs
+      - run: node tests/feedback.mjs

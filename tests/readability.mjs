@@ -351,7 +351,8 @@ try {
     const id = r.name.split(' ')[0].replace(/-\d+$/, '')
     if (!groups.has(id) || groups.get(id).contrast > r.contrast) groups.set(id, r)
   }
-  writeFileSync(folder + '/metrics.json', JSON.stringify(all))
+  const suffix = process.argv.length > 2 ? '-' + process.argv.slice(2).map(Number).join('-') : ''
+  writeFileSync(folder + '/metrics' + suffix + '.json', JSON.stringify(all))
   console.log(
     'Screens',
     all.length,

@@ -157,6 +157,7 @@ export async function mainPath(browser, url) {
   await click('open-04')
   await place(2, 0)
   assert.equal((await record('04', 'solo')).board[0], 2)
+  await click('menu')
   await click('home')
   const student = await state()
   await click('teacher')

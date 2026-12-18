@@ -1,8 +1,8 @@
 import { lastSpace, twoChoices, guidedClue, type Fork } from './coaching.ts'
-import { trayFor } from './journey.ts'
+import { cardsFor } from './cards.ts'
 import { positions } from './board.ts'
 import { Extra, challenge, daily, centers, dayNumber } from './extra-games.ts'
-import { Riddle, riddleView } from './riddle.ts'
+import { AnotherWay, Riddle, riddleView } from './riddle.ts'
 import { followSelection, rememberTiles } from './student.ts'
 import { fish } from './seasons.ts'
 import { wardrobe, gifts } from './gifts.ts'
@@ -35,7 +35,7 @@ import './worlds.css'
 import './journey.css'
 import { worlds, worldOf, recordsIn, campaign, size } from './catalog.ts'
 import { atlas, album } from './atlas.ts'
-import { hint2, type Notes } from './content.ts'
+import { label, hint2, type Notes } from './content.ts'
 import { play, hintDirection, type PlayOptions } from './play.ts'
 import { btn, modeNames } from './controls.ts'
 import { editing, fresh, hint, startAttempt, submit, totals, type Mode, type Progress } from './progress.ts'
@@ -51,6 +51,7 @@ import './adventure-plus.css'
 import { completed, previewAt, showExample, suggestSpace } from './lesson.ts'
 import { Inquiry } from './inquiry.ts'
 import './polish.css'
+import './feedback.css'
 import { Course } from './course.ts'
 import { settingsView, audioLabel } from './settings.ts'
 import { navigation } from './navigation.ts'
@@ -59,6 +60,8 @@ import { readStore, recordActions } from './record-actions.ts'
 import { key, download, modes, StudentStore } from './storage.ts'
 import {
   activity,
+  answerInfo,
+  comparison,
   examples,
   explain,
   home,
@@ -82,7 +85,7 @@ const cancelDrag = enableDrag(
   (value, to) => {
     if (screen !== 'play' || !editing(p) || options.crossing || dialog.open) return
     if (store.data.settings.sound) syncAudio(store.data.settings, true)
-    if (move(mission, p, value, to)) afterMove(to === null ? 'tile-' + value : 'slot-' + to)
+    if (move(movable(), p, value, to)) afterMove(to === null ? 'tile-' + value : 'slot-' + to)
   },
   (locked) => {
     if (!editing(p) || options.crossing || dialog.open) return
@@ -115,6 +118,7 @@ let cancelScene = () => {},
   toastTimer = 0,
   nudgeTimer = 0
 const options: PlayOptions = {
+  simpleWords: true,
   secret: false,
   gift: null,
   byLine: false,
@@ -236,7 +240,12 @@ function refreshShared() {
     const changed = JSON.stringify(record) !== JSON.stringify(p)
     p = record
     mission = playingMission(list[Number(p.id) - 1], p)
-    if (!changed) return
+    if (
+      !changed &&
+      options.simpleWords === store.data.settings.simpleWords &&
+      options.difficulty === store.data.settings.difficulty
+    )
+      return
     clearTransient()
     close()
   } else if (options.teacher) return
@@ -283,7 +292,7 @@ function previewMove(value?: number, slot?: number) {
     options.difficulty !== 2 &&
     editing(p) &&
     !dialog.open
-      ? previewAt(mission, p.board, value, slot, options.difficulty === 0 || options.aid === 2)
+      ? previewAt(movable(), p.board, value, slot, options.difficulty === 0 || options.aid === 2)
       : ''
   if (!text || !scene) {
     last?.remove()
@@ -353,6 +362,7 @@ function draw(target?: string, goTop = false) {
   options.bridges = options.teacher ? 0 : localTotals.bridges
   options.reunion = unlocked.some((b) => b.index === 4)
   main.dataset.theme = worlds[world].theme
+  options.simpleWords = store.data.settings.simpleWords
   options.sound = store.data.settings.sound
   options.pair = !options.teacher && mode === 'pair'
   options.difficulty = options.teacher ? 1 : store.data.settings.difficulty
@@ -601,6 +611,9 @@ function finish() {
   draw(undefined, true)
   say(main.querySelector('h1')?.textContent || '다리를 이었어요')
 }
+function movable() {
+  return options.teacher ? mission : { ...mission, tiles: cardsFor(mission, p, options.difficulty) }
+}
 function afterMove(target: string, quickSlot: number | null = null) {
   if (
     !options.teacher &&
@@ -632,13 +645,14 @@ function playAction(a: string) {
     const value = tile ? index : index !== null ? p.board[index] : null
     if (
       !options.teacher &&
+      options.difficulty !== 2 &&
       tile &&
       value !== null &&
       options.destination === null &&
       options.selected === null
     ) {
       const quick = lastSpace(p.board) ?? options.quickSlot
-      if (quick !== null && move(mission, p, value, quick)) {
+      if (quick !== null && move(movable(), p, value, quick)) {
         afterMove('slot-' + quick, quick)
         say(positions[quick] + ' 칸에 ' + value + '! 다리 확인을 눌러요.')
         return
@@ -652,17 +666,17 @@ function playAction(a: string) {
     }
     if (options.destination !== null && value !== null) {
       const to = options.destination
-      if (move(mission, p, value, to)) afterMove('slot-' + to)
+      if (move(movable(), p, value, to)) afterMove('slot-' + to)
       return
     }
     const selected = options.selected
     if (tile && selected !== null && value !== null && p.board.includes(selected)) {
       const slot = p.board.indexOf(selected)
-      if (move(mission, p, value, slot)) afterMove('slot-' + slot)
+      if (move(movable(), p, value, slot)) afterMove('slot-' + slot)
       return
     }
     if (selected !== null && !tile && value !== selected) {
-      if (move(mission, p, selected, index)) afterMove(index === null ? 'tile-' + selected : a)
+      if (move(movable(), p, selected, index)) afterMove(index === null ? 'tile-' + selected : a)
       return
     }
     if (value === null) {
@@ -704,7 +718,7 @@ function playAction(a: string) {
     options.tip = ''
     const records = store.data.recordsByMode[mode]
     const previous = badges(records, world)
-    const outcome = submit(mission, p)
+    const outcome = submit(movable(), p)
     if (outcome === 'incomplete') {
       effect('again')
       message(`아직 ${p.board.filter((v) => v === null).length}칸이 비어 있어요.`)
@@ -733,7 +747,7 @@ function playAction(a: string) {
     }
     unlocked = options.teacher ? [] : badges(records, world).filter((b, i) => b.done && !previous[i].done)
     const zone = unlocked.find((b) => b.index >= 1 && b.index <= 3)
-    bonus = zone ? bonusFor(world * 3 + zone.index - 1) : undefined
+    bonus = zone ? bonusFor(world * 3 + zone.index - 1, options.simpleWords) : undefined
     if (!options.teacher && p.phase !== 'practiceResult') options.streak++
     effect('win')
     if (store.data.settings.reduced) {
@@ -756,7 +770,7 @@ function playAction(a: string) {
   if (a === 'hint' || a === 'hint-next' || a === 'hint-prev') {
     const guided = p.checked && (p.mistakes ?? 0) >= 3 && !options.tip
     if (a === 'hint' && ((options.tip && options.tipLevel === 2) || guided) && !options.teacher) {
-      const choice = twoChoices(mission, p, trayFor(mission, p, options.difficulty === 0))
+      const choice = twoChoices(mission, p, cardsFor(mission, p, options.difficulty))
       if (!choice) {
         message('두 줄을 다 맞췄는지 다리 확인을 눌러 봐!')
         return
@@ -780,7 +794,9 @@ function playAction(a: string) {
       return
     }
     const t =
-      p.phase === 'practice' && p.variant !== undefined ? practiceHints(mission, p) : notes[mission.id]
+      p.phase === 'practice' && p.variant !== undefined
+        ? practiceHints(mission, p, options.simpleWords)
+        : notes[mission.id]
     if (a !== 'hint-prev') {
       hint(p)
       persist()
@@ -897,11 +913,15 @@ function playAction(a: string) {
     options.large = !options.large
     draw(a)
   }
-  if (a === 'example') modal('예시 풀이 · ' + title(mission), examples(mission), 'big')
+  if (options.teacher && (a === 'example' || a.startsWith('examples-'))) {
+    const index = a === 'example' ? 0 : Number(a.slice(9))
+    modal('예시 풀이 · ' + title(mission), examples(mission, index), 'big')
+  }
   if (a === 'note')
     modal(
       '교사 해설',
-      `<p>${notes[mission.id].teacherNote}</p>${!mission.allowNewCenter ? '<p>가능한 가운데 수가 하나뿐이라 다른 배치를 만들어도 깃발은 주어지지 않아요.</p>' : ''}<p>발문 · ${mission.question}</p>`,
+      answerInfo(mission) +
+        `<p>${notes[mission.id].teacherNote}</p>${!mission.allowNewCenter ? '<p>가능한 가운데 수가 하나뿐이라 다른 배치를 만들어도 깃발은 주어지지 않아요.</p>' : ''}<p>발문 · ${mission.question}</p><div class="actions">${btn('example', '다른 풀이 보기', 'teal')}${btn('prompts', '수업 질문 보기')}</div>`,
     )
 }
 function updateSpeakers() {
@@ -980,7 +1000,7 @@ function demoAction(a: string, d: Demo) {
     case 'boards':
       modal(
         '두 판 비교 · ' + title(mission),
-        `<div class="solutions">${d.boards.map((item, i) => `<section>${btn('board-' + (i ? 'b' : 'a'), (i ? 'B' : 'A') + '판 편집', 'teal')}${mini(item.board)}${axes.map((axis) => `<p>${axis === 'horizontal' ? '가로' : '세로'}　${expression(mission, axis, item.board, true)}</p>`).join('')}</section>`).join('')}</div>`,
+        `<div class="solutions">${d.boards.map((item, i) => `<section>${btn('board-' + (i ? 'b' : 'a'), (i ? 'B' : 'A') + '판 편집', 'teal')}${mini(item.board, i ? d.boards[0].board : undefined)}${axes.map((axis) => `<p>${axis === 'horizontal' ? '가로' : '세로'}　${expression(mission, axis, item.board, true)}</p>`).join('')}</section>`).join('')}</div>`,
         'big',
       )
       return true
@@ -1011,7 +1031,7 @@ function handle(a: string) {
   }
   if (handleRecords(a, store, list)) return
   const resultOpen = screen === 'play' && !options.teacher && !editing(p) && !options.crossing
-  if (resultOpen && inquiry.handle(a, mission, p, mode === 'pair', modal, save)) return
+  if (resultOpen && inquiry.handle(a, mission, p, mode === 'pair', modal, save, options.simpleWords)) return
   if (a === 'center-pick' && resultOpen) {
     modal(
       '내 숫자로 도전',
@@ -1043,6 +1063,9 @@ function handle(a: string) {
   } else if (a.startsWith('center-play-') && resultOpen) {
     quiz = challenge(mission, Number(a.split('-')[2]))
     first = true
+  } else if (a === 'another-way' && resultOpen) {
+    quiz = new AnotherWay(mission, p.board as number[])
+    first = true
   } else if (a === 'quiz-start' && resultOpen && mode === 'pair') {
     quiz = new Riddle(mission, p.board)
     first = true
@@ -1063,7 +1086,7 @@ function handle(a: string) {
         ? btn('trip-next', '다음 문제', 'honey')
         : btn('close', '마치기', 'honey')
       : undefined
-    const view = riddleView(quiz, done, extra?.repair && !extra.single)
+    const view = riddleView(quiz, done, extra?.repair && !extra.single, options.simpleWords)
     const keep = dialog.scrollTop
     const next = won
       ? extra
@@ -1074,6 +1097,20 @@ function handle(a: string) {
       : first || a === 'quiz-again'
         ? 'quiz-spot-' + (quiz.hidden[0] ?? 0)
         : a
+    if (quiz instanceof AnotherWay) {
+      if (won) {
+        modal(
+          '다른 배치도 정답이야!',
+          comparison(quiz.original, quiz.board) +
+            `<p>${quiz.note}</p><div class="actions">${btn('another-way', '한 번 더')}${btn('close', '마치기', 'teal')}</div>`,
+          'big',
+        )
+        effect('gold')
+        say(quiz.note)
+        return
+      }
+      view.title = '다른 배치 찾기'
+    }
     const prize = extra?.round === 3 && won
     const title = prize
       ? '오늘의 모험 성공!'
@@ -1095,11 +1132,14 @@ function handle(a: string) {
   }
   if (a.startsWith('read-') && screen === 'play' && !options.crossing) {
     const axis = a === 'read-horizontal' ? 'horizontal' : 'vertical'
-    const text = narration(axis, mission[axis])
+    const code = mission[axis]
+    const term = label(code, axis === 'vertical')
+    const text =
+      narration(axis, code) + (options.simpleWords && /^[DRGS]/.test(code) ? ' (' + term + ')' : '')
     message(options.sound ? text : '소리를 켜면 읽어 줘요. ' + text)
     const rule = main.querySelector('.rule.' + axis)
     const scene = main.querySelector('.scene')
-    if (!options.teacher) showExample(main, mission, axis, store.data.settings.reduced)
+    showExample(main, mission, axis, store.data.settings.reduced)
     rule?.classList.add('speaking')
     scene?.classList.add('read-' + axis)
     if (options.sound)
@@ -1127,7 +1167,7 @@ function handle(a: string) {
     }
     const slot = fork.slot
     close()
-    if (move(mission, p, value, slot)) {
+    if (move(movable(), p, value, slot)) {
       afterMove('slot-' + slot)
       say(positions[slot] + ' 칸에 놓았어. 나머지도 살펴봐!')
     }
@@ -1400,6 +1440,14 @@ function handle(a: string) {
     focus(a, dialog)
     return
   }
+  if (a.startsWith('words-')) {
+    store.data.settings.simpleWords = a === 'words-0'
+    save()
+    draw()
+    settings()
+    focus(a, dialog)
+    return
+  }
   if (a.startsWith('aid-') || a === 'alternate' || a === 'by-line') {
     const settingsData = store.data.settings
     if (a === 'by-line') settingsData.byLine = !settingsData.byLine
@@ -1451,7 +1499,7 @@ function handle(a: string) {
   if (a === 'help') {
     modal(
       '놀이 방법',
-      `<p>마지막 빈칸에는 숫자만 눌러도 쏙 들어가요. 빈칸이 여럿이면 숫자와 빈칸을 한 번씩 눌러요. 어느 쪽을 먼저 눌러도 돼요. 숫자를 끌어서 놓아도 돼요. 놓인 숫자끼리 바꾸거나 받침대로 돌려보낼 수도 있어요.</p><p>소리를 켜고 가로 또는 세로 규칙을 누르면 읽어 줘요. 2단계 힌트가 열리면 아래의 ‘두 수 힌트’를 눌러 한 칸을 같이 풀 수 있어요.</p><p>가로는 왼쪽에서 오른쪽으로, 세로는 위에서 아래로 읽어요. 가운데 수는 두 줄 모두에 써요.</p><p>두 규칙을 맞춘 다음 ‘다리 확인’을 눌러요. 깃발 미션에서는 다른 가운데로 한 번 더 풀어 보세요.</p><p>짝과 함께라면 가로와 세로를 하나씩 맡고 가운데는 의논해요.</p><p>빈칸이 어려우면 놀이 설정에서 ‘쉬움’을 골라요. 세계 지도에서 원하는 곳으로 떠나요. 미리 놓인 숫자도 자물쇠가 없으면 옮길 수 있어요. 한 곳에서 다리 12개를 이으면 새 친구를 만나요. 모험 수첩에서 친구를 골라 함께 떠나 보세요.</p>${btn('close', '알겠어요', 'honey')}`,
+      `<p>숫자와 빈칸을 한 번씩 눌러요. 쉬움과 보통은 마지막 한 칸에 숫자만 눌러도 들어가요. 도전은 마지막까지 놓을 칸을 직접 골라요. ✓가 있는 카드는 다리에 놓인 수예요. 어느 쪽을 먼저 눌러도 돼요. 숫자를 끌어서 놓아도 돼요. 놓인 숫자끼리 바꾸거나 받침대로 돌려보낼 수도 있어요.</p><p>소리를 켜고 가로 또는 세로 규칙을 누르면 읽어 줘요. 2단계 힌트가 열리면 아래의 ‘두 수 힌트’를 눌러 한 칸을 같이 풀 수 있어요.</p><p>가로는 왼쪽에서 오른쪽으로, 세로는 위에서 아래로 읽어요. 가운데 수는 두 줄 모두에 써요.</p><p>두 규칙을 맞춘 다음 ‘다리 확인’을 눌러요. 깃발 미션에서는 다른 가운데로 한 번 더 풀어 보세요.</p><p>짝과 함께라면 가로와 세로를 하나씩 맡고 가운데는 의논해요.</p><p>빈칸이 어려우면 놀이 설정에서 ‘쉬움’을 골라요. 세계 지도에서 원하는 곳으로 떠나요. 미리 놓인 숫자도 자물쇠가 없으면 옮길 수 있어요. 한 곳에서 다리 12개를 이으면 새 친구를 만나요. 모험 수첩에서 친구를 골라 함께 떠나 보세요.</p>${btn('close', '알겠어요', 'honey')}`,
     )
     return
   }

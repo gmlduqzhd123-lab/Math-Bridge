@@ -52,6 +52,9 @@ export function inspectBackup(raw: string, list: Mission[]): Save {
   const file = JSON.parse(raw)
   if (file?.kind !== 'sudari-save' || file.version !== 1 || !file.data) throw Error('format')
   const data = file.data
+  // Backups from before the wording option have no such field.
+  if (data.settings && typeof data.settings === 'object' && !Object.hasOwn(data.settings, 'simpleWords'))
+    data.settings.simpleWords = true
   const candidate = new StudentStore(list, false, { getItem: () => JSON.stringify(data), setItem: () => {} })
   if (candidate.problem) throw Error('invalid record')
   // Reject unknown fields and malformed values instead of silently dropping them on import.

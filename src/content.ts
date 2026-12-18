@@ -59,8 +59,24 @@ export function arithmetic(rule: string, a: number, b: number): string {
       return a % b ? `${Math.floor(a / b)} 나머지 ${a % b}` : String(a / b)
   }
 }
-export function label(rule: string, vertical: boolean) {
+export function label(rule: string, vertical: boolean, simple = false) {
   const n = rule.slice(1)
+  if (simple) {
+    switch (rule[0]) {
+      case 'D':
+        return n + '씩 커져요'
+      case 'R':
+        return n + '씩 작아져요'
+      case 'G':
+        return '두 배씩 커져요'
+      case 'S':
+        return '모두 더하면 ' + n
+      case 'F':
+        return n + ([2, 4, 5, 9].includes(Number(n) % 10) ? '를' : '을') + ' 딱 나눠요'
+      case 'B':
+        return n + '씩 뛰어 세요'
+    }
+  }
   switch (rule[0]) {
     case 'S':
       return '합 ' + n

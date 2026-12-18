@@ -13,7 +13,7 @@
     "verify": "node sudari-spec/qa/verify.mjs && node sudari-spec/qa/verify.mjs ./tests/adapter.mjs",
     "test": "npm run verify && node --test tests/*.test.mjs",
     "e2e": "node tests/browser.mjs",
-    "check": "npm test && npm run build && npm run e2e && node tests/release.mjs --both"
+    "check": "npm test && npm run build && npm run e2e && node tests/release.mjs --both && node tests/feedback.mjs --both"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

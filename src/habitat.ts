@@ -46,14 +46,14 @@ export function growth(
   if (!teacher) extras.push(friends(world, buddy, met, reunion, touch))
   return `<div class="wildlife">${extras.join('')}</div>`
 }
-export function brief(m: Mission) {
+export function brief(m: Mission, simple = false) {
   switch (challengeOf(m)) {
     case 'fill':
       return '빈칸 두 곳을 채워 줘!'
     case 'restore':
       return '두 수를 바꿔서 고쳐 줘!'
     case 'switch':
-      return `세로만 바뀌었어! <br>${label(m.previous!, true)} → ${label(m.vertical, true)}`
+      return `세로만 바뀌었어! <br>${label(m.previous!, true, simple)} → ${label(m.vertical, true, simple)}`
     case 'spare':
       return '마지막에 어떤 수가 남을까?'
     case 'final':

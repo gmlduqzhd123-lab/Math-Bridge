@@ -1,7 +1,9 @@
 import { completed, nextLine } from './lesson.ts'
 import { lastSpace } from './coaching.ts'
 import { season } from './seasons.ts'
-import { trayFor, openings, retryTip, type Difficulty } from './journey.ts'
+import { cardsFor } from './cards.ts'
+import { profile, think } from './answers.ts'
+import { openings, retryTip, type Difficulty } from './journey.ts'
 import { challengeOf, worldOf, size } from './catalog.ts'
 import { brief, growth } from './habitat.ts'
 import { teacherBar, type Demo, revealBoard } from './teacher.ts'
@@ -16,6 +18,7 @@ import { btn } from './controls.ts'
 export const soundBtn = (on: boolean) =>
   btn('sound', icon(on ? 'sound' : 'mute'), 'orb', on ? '소리 끄기' : '소리 켜기', `aria-pressed="${on}"`)
 export interface PlayOptions {
+  simpleWords: boolean
   sound: boolean
   streak: number
   selected: number | null
@@ -52,9 +55,7 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
   const demo = o.demo
   const showing = demo && demo.reveal > 0
   const board = showing ? revealBoard(m, demo) : p.board
-  const tray = trayFor(m, p, !o.teacher && o.difficulty === 0)
-    .slice()
-    .sort((a, b) => a - b)
+  const tray = (o.teacher ? m.tiles : cardsFor(m, p, o.difficulty)).slice().sort((a, b) => a - b)
   const complete = !board.includes(null)
   const retry = p.phase === 'retry'
   const changeCenter = retry && board[1] === p.first?.[1]
@@ -83,32 +84,48 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
     board[1] === 3 &&
     board[2] === 5 &&
     board[3] === 2
-  const baseTip =
-    !o.tip &&
-    !o.message &&
-    !o.crossing &&
-    !report &&
+  const recent = p.undo.slice(-3)
+  const repeat =
+    recent.length === 3 &&
     !o.teacher &&
+    !report &&
+    !o.message &&
+    !o.tip &&
+    !o.crossing &&
     o.selected === null &&
-    o.destination === null &&
-    last !== null &&
-    !firstStep
-      ? '한 칸 남았어! 아래 숫자만 눌러 봐.'
-      : complete && o.quickSlot !== null && !report && !o.message && !o.tip && !o.crossing
-        ? tray.some((n) => !board.includes(n))
-          ? '다른 수를 누르면 마지막 칸이 바뀌어요.'
-          : '좋아! 이제 다리 확인을 눌러 줘.'
-        : firstStep && !o.tip && !o.message && !o.crossing && !report
-          ? complete
-            ? '좋아! 이제 다리 확인을 눌러 줘.'
-            : o.selected === 4
-              ? '반짝이는 아래 칸을 눌러 줘!'
-              : o.destination === 4
-                ? '아래 숫자 4를 눌러 줘!'
-                : fresh && o.selected === null && o.destination === null
-                  ? openings[0]
-                  : ''
-          : ''
+    o.destination === null
+      ? board.findIndex(
+          (v, i) => v !== null && recent.every((row, j) => row[i] !== (recent[j + 1] ?? board)[i]),
+        )
+      : -1
+  const baseTip =
+    repeat >= 0
+      ? '잠깐, 먼저 생각해 봐! ' + think(m, board, repeat)
+      : !o.tip &&
+          !o.message &&
+          !o.crossing &&
+          !report &&
+          !o.teacher &&
+          o.selected === null &&
+          o.destination === null &&
+          last !== null &&
+          !firstStep
+        ? think(m, board, last)
+        : complete && o.quickSlot !== null && !report && !o.message && !o.tip && !o.crossing
+          ? tray.some((n) => !board.includes(n))
+            ? '다른 수를 누르면 마지막 칸이 바뀌어요.'
+            : '좋아! 이제 다리 확인을 눌러 줘.'
+          : firstStep && !o.tip && !o.message && !o.crossing && !report
+            ? complete
+              ? '좋아! 이제 다리 확인을 눌러 줘.'
+              : o.selected === 4
+                ? '반짝이는 아래 칸을 눌러 줘!'
+                : o.destination === 4
+                  ? '아래 숫자 4를 눌러 줘!'
+                  : fresh && o.selected === null && o.destination === null
+                    ? openings[0]
+                    : ''
+            : ''
   const focusRow =
     !o.teacher && !o.crossing && !report && !o.tip && !o.message && o.byLine ? nextLine(m, board) : undefined
   const previous = p.undo.at(-1)
@@ -159,7 +176,11 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
           : guided
             ? openings[p.intro! - 1]
             : fresh && o.difficulty !== 2
-              ? brief(m)
+              ? !m.start && !o.aid && !retry
+                ? profile(m).all.length === 1
+                  ? '정답 찾기 · 두 줄을 맞춰 봐!'
+                  : '여러 방법이 있어! 하나만 찾아도 성공이야.'
+                : brief(m, o.simpleWords)
               : centerSet && o.difficulty !== 2
                 ? '가운데는 두 길이 함께 써!'
                 : ''
@@ -287,7 +308,7 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
   const inTray = tray
     .map((v) =>
       board.includes(v)
-        ? `<i class="socket ${v > 9 ? 'double' : ''}" data-used="${v}" aria-hidden="true">${v}</i>`
+        ? `<i class="socket ${v > 9 ? 'double' : ''}" data-used="${v}" aria-hidden="true"><span>${v}</span></i>`
         : btn(
             'tile-' + v,
             String(v),
@@ -302,10 +323,10 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
   ${backdrop(world)}${o.teacher ? '' : season(world)}${o.crossing && !o.teacher ? season(world, true, o.reunion || final) : ''}${growth(world, o.bridges, final, o.bridges === size, o.buddy, o.reunion, o.teacher, !o.crossing && !o.teacher && !o.tip && !report && !o.message && !o.aid && !retry && o.selected === null)}${bridge}${flag}${mascot}
   ${speech ? `<p class="chat">${speech}</p>` : ''}
   ${o.crossing ? `<div class="cross-trail" aria-hidden="true"><i></i><i></i><i></i></div><div class="celebrate" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--angle:${i * 22.5}deg"></i>`).join('')}</div>` : ''}
-  <header>${btn(o.teacher ? 'exit' : 'home', logo, 'brand', o.teacher ? '시연 종료하고 시작으로' : '시작 화면')}
+  <header>${o.teacher ? btn('exit', logo, 'brand', '시연 종료하고 시작으로') : btn('map', icon('left') + '<span>지도</span>', 'teal move-back', '지도 · 미션 지도로 돌아가기')}
   <h1 class="sign ${m.title.length >= 6 ? 'wide' : ''}"><i></i>${m.id} ${m.title}<i></i></h1>
   <div class="top-actions">${btn(o.teacher ? 'settings' : 'menu', icon('gear'), 'orb', o.teacher ? '설정' : '판 다시 놓기 및 설정', o.crossing && !o.teacher ? 'disabled' : '')}${soundBtn(o.sound)}</div></header>
-  <div class="rules">${axes.map((axis) => `<div class="rule ${axis} ${report ? (report.find((r) => r.axis === axis)?.right ? 'ok' : 'again') : ''} ${'AMXQ'.includes(m[axis]) ? 'long' : 'BF'.includes(m[axis][0]) || m[axis] === 'G' ? 'extended' : ''}">${role(axis)}${o.crossing ? icon('check') : arrow(axis === 'vertical')}${axisLabel(axis)} ${label(m[axis], axis === 'vertical')}${!o.crossing && !showing ? btn('read-' + axis, icon('sound'), 'rule-read', axisLabel(axis) + ' 규칙 읽기 · ' + label(m[axis], axis === 'vertical')) : ''}</div>`).join('')}</div>
+  <div class="rules">${axes.map((axis) => `<div class="rule ${axis} ${report ? (report.find((r) => r.axis === axis)?.right ? 'ok' : 'again') : ''} ${'AMXQ'.includes(m[axis]) || o.simpleWords ? 'long' : 'BF'.includes(m[axis][0]) || m[axis] === 'G' ? 'extended' : ''}">${role(axis)}${o.crossing ? icon('check') : arrow(axis === 'vertical')}${axisLabel(axis)} ${label(m[axis], axis === 'vertical', o.simpleWords)}${!o.crossing && !showing ? btn('read-' + axis, icon('sound'), 'rule-read', axisLabel(axis) + ' 규칙 읽기 · ' + label(m[axis], axis === 'vertical', o.simpleWords)) : ''}</div>`).join('')}</div>
   ${!o.tip && !report && !o.message && !o.crossing ? thinking(m, board, o.aid, coaching || (fresh && (guided || (m.challenge && m.challenge !== 'build')) ? speech : '')) : ''}
   <div class="board" role="group" aria-label="숫자 다리" ${o.crossing ? 'inert' : ''}>${tiles}</div>
   ${retry ? btn('first-look', icon('flag') + `<span><strong>첫 가운데 ${p.first![1]}</strong><small>${changeCenter ? '<span class="extra">다른 가운데로 도전해요 · </span>' : ''}첫 풀이 보기</small></span>`, 'cream goal') : p.phase === 'practice' ? '<p class="retry-tag">다시 연습</p>' : ''}
@@ -314,8 +335,7 @@ export function play(m: Mission, p: Progress, o: PlayOptions) {
       o.teacher
         ? btn('undo', icon('undo'), 'orb', '한 수 되돌리기', p.undo.length ? '' : 'disabled') +
           btn('help', icon('book'), 'orb', '놀이 방법')
-        : btn('map', icon('left') + '<span>뒤로</span>', 'orb move-back', '뒤로 · 미션 지도로 가기') +
-          btn(
+        : btn(
             'undo',
             icon('undo') + (lost ? '<span>줄 복구</span>' : '<span>무르기</span>'),
             'orb move-undo',

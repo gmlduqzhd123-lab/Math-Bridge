@@ -1,3 +1,4 @@
+import { changedPlaces, profile, exampleOrder } from './answers.ts'
 import type { Course } from './course.ts'
 import type { Bonus } from './journey.ts'
 import { season } from './seasons.ts'
@@ -18,11 +19,11 @@ import { crest, type badges } from './adventure.ts'
 import otterImage from './paint/otter.webp'
 import { changes } from './learning.ts'
 import { backdrop, animal, bridge, flag, friend, icon, logo } from './art.ts'
-import { axisLabel, change, equation } from './content.ts'
+import { axisLabel, change, equation, label as ruleName } from './content.ts'
 import { colors, soundBtn } from './play.ts'
 import { btn, modeNames } from './controls.ts'
 import { totals, started, type Mode, type Progress } from './progress.ts'
-import { axes, line, solveCenter, type Board, type Mission, type Solution } from './rules.ts'
+import { axes, line, type Board, type Mission, type Solution } from './rules.ts'
 import { type StudentStore, warning } from './storage.ts'
 import { positions } from './board.ts'
 const modes = Object.keys(modeNames) as Mode[]
@@ -150,21 +151,34 @@ export function mapView(s: StudentStore, list: Mission[], mode: Mode, index: num
   )
 }
 
-export function mini(board: Board) {
-  return `<div class="mini" role="img" aria-label="${board.map((v, i) => positions[i] + ' ' + (v ?? '빈칸')).join(', ')}">${board.map((v, i) => `<span class="${colors[i]} pos${i} ${(v ?? 0) > 9 ? 'two' : ''}">${v ?? '□'}</span>`).join('')}</div>`
+export function mini(board: Board, before?: Board) {
+  return `<div class="mini" role="img" aria-label="${board.map((v, i) => positions[i] + ' ' + (v ?? '빈칸')).join(', ')}">${board.map((v, i) => `<span class="${before && before[i] !== v ? 'changed-cell' : ''} ${colors[i]} pos${i} ${(v ?? 0) > 9 ? 'two' : ''}">${v ?? '□'}</span>`).join('')}</div>`
 }
 export function proof(m: Mission, b: Solution) {
   return `<div class="proof">${axes.map((a) => `<p><b>✓ ${axisLabel(a)}</b> ${equation(m[a], line(b, a))}</p>`).join('')}</div>`
 }
-export function examples(m: Mission) {
-  const list =
-    m.id === '04'
-      ? [
-          [3, 4, 5, 2, 6],
-          [2, 3, 7, 1, 5],
-        ]
-      : m.tiles.map((n) => solveCenter(m, n)).filter((v): v is Solution => !!v)
-  return `<div class="examples">${list.map((b) => `<section>${mini(b)}${proof(m, b)}</section>`).join('')}</div>`
+export function comparison(a: Board, b: Board) {
+  const changed = changedPlaces(a, b)
+  return `<div class="solutions compare-pair"><section><h3>첫 풀이</h3>${mini(a)}</section><section><h3>새 풀이</h3>${mini(b, a)}</section></div><p>${changed ? '달라진 칸 · ' + changed : '두 판의 배치가 같아요.'}</p>`
+}
+export function answerInfo(m: Mission) {
+  const { all, centers, kept, kind } = profile(m)
+  return `<div class="answer-info"><b>${kind}</b><p>${ruleName(m.horizontal, false)} · ${ruleName(m.vertical, true)}</p>
+  <p>정답 배치 <strong>${all.length}가지</strong> · 가운데 ${centers.join(', ')}</p>
+  ${kept ? `<p>처음 놓인 수를 그대로 두면 ${kept.length}가지</p>` : ''}
+  <small>기본 카드 기준으로 양 끝의 순서를 바꾼 배치도 따로 세었어요.</small></div>`
+}
+export function examples(m: Mission, page = 0) {
+  const list = exampleOrder(m)
+  const start = page * 2
+  return (
+    answerInfo(m) +
+    `<div class="examples">${list
+      .slice(start, start + 2)
+      .map((b) => `<section>${mini(b)}${proof(m, b)}</section>`)
+      .join('')}</div>
+  <div class="actions">${page ? btn('examples-' + (page - 1), '이전 풀이') : ''}${list.length > 2 ? `<span>${page + 1} / ${Math.ceil(list.length / 2)}</span>` : ''}${start + 2 < list.length ? btn('examples-' + (page + 1), '다른 풀이 보기', 'teal') : ''}${btn('prompts', '수업 질문 보기', 'cream')}</div>`
+  )
 }
 export const explain = (p: Progress, mode: Mode) =>
   `<div class="actions explain">${btn('explain', `<span aria-hidden="true">${p.explained ? '✓' : ''}</span>${mode === 'pair' ? '짝에게 설명했어요' : '내 말로 설명했어요'}`, 'cream', '', `role="checkbox" aria-checked="${p.explained}"`)}${!p.explained ? btn('later', '나중에', 'plain') : ''}</div>`
@@ -184,6 +198,7 @@ export function result(
   teamwork = false,
   course?: Course,
 ) {
+  const choices = profile(m)
   const compare = p.phase === 'compare'
   const practice = p.phase === 'practiceResult'
   const b = p.board as Solution
@@ -208,8 +223,10 @@ export function result(
     (mode === 'pair' && !teacher ? btn('quiz-start', icon('pair') + '짝에게 문제 내기', 'teal') : '') +
     btn('study-menu', icon('bulb') + '생각 놀이터', 'teal') +
     '<details class="replay"><summary>다시 도전</summary><p>연습은 기록을 유지해요.' +
+    (choices.all.length > 1 ? ' 다른 배치도 정답이 될 수 있어요.' : '') +
     (m.allowNewCenter && !p.second ? ' 깃발은 다른 가운데로 다시 풀면 얻어요.' : '') +
     '</p><div class="actions">' +
+    (choices.all.length > 1 ? btn('another-way', '다른 배치 찾기', 'cream') : '') +
     (centers(m).length > 1 ? btn('center-pick', '내 숫자로 도전', 'cream') : '') +
     btn('practice', '다시 연습', 'cream', '다시 연습 · 새 숫자로') +
     (practice ? btn('original', p.second ? '두 풀이 보기' : '첫 풀이 보기') : '') +
@@ -221,8 +238,8 @@ export function result(
  <div class="result-sound">${soundBtn(sound)}</div>
  <p class="kicker">${teacher ? '' : (course?.heading(mode, m.id) ?? '')}${practice && p.variant !== undefined ? '새 숫자 연습 · ' : ''}${title(m)}${!teacher && counts.bridges === size ? '<span>' + worlds[index].name + ' 완주!</span>' : ''}</p>
  <h1>${icon(compare ? 'flag' : 'paw')} ${label}</h1>
- ${both ? `<div class="solutions">${[p.first!, p.second!].map((x, i) => `<section><h2>${i ? '두 번째' : '처음'} · 가운데 ${x[1]}</h2>${mini(x)}${proof(m, x)}</section>`).join('')}</div>` : `<div class="solution">${mini(b)}${proof(m, b)}</div>`}
- <div class="question">${both ? changes(m, p.first!, p.second!, stage) : ''}<p>${both && m.id === '04' ? both.ask : m.question}</p>
+ ${both ? `<div class="solutions">${[p.first!, p.second!].map((x, i) => `<section><h2>${i ? '두 번째' : '처음'} · 가운데 ${x[1]}</h2>${mini(x, i ? p.first! : undefined)}${proof(m, x)}</section>`).join('')}</div>` : `<div class="solution">${mini(b)}${proof(m, b)}</div>`}
+ <div class="question">${both ? '<p>달라진 칸 · ' + changedPlaces(p.first!, p.second!) + '</p>' : ''}${both ? changes(m, p.first!, p.second!, stage) : ''}<p>${both && m.id === '04' ? both.ask : m.question}</p>
  ${both && stage > 0 ? `<p class="math">${m.id === '04' ? both.sides : `양옆　${p.first![0]}, ${p.first![2]} → ${b[0]}, ${b[2]}`}</p><p>${m.id === '04' ? both.answer : ''}</p>` : ''}
  ${both && stage === 2 ? `<p class="math">위아래　${p.first![3]}, ${p.first![4]} → ${b[3]}, ${b[4]}</p>` : ''}
  ${both ? btn('compare', stage === 0 ? '비교해 보기' : stage === 1 ? '위아래 살펴보기' : '가운데 다시 보기', 'teal') : ''}</div>

@@ -107,8 +107,8 @@
   }
 }
 
-/* Keep navigation and undo in two consistent positions, even on an empty board. */
-.scene .undo-stack :is(.move-back, .move-undo) {
+/* Keep undo in the same place even on an empty board. */
+.scene .undo-stack .move-undo {
   flex-direction: column;
   gap: 0;
   border-radius: 32%;
@@ -118,7 +118,7 @@
   white-space: nowrap;
   text-shadow: 0 1px 1px #00262c;
 }
-.scene .undo-stack :is(.move-back, .move-undo) .icon {
+.scene .undo-stack .move-undo .icon {
   width: 1.55em;
   height: 1.45em;
   stroke-width: 3;

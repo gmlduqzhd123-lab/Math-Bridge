@@ -1,0 +1,221 @@
+/* Keep map navigation away from the controls for placing cards. */
+.scene .move-back {
+  position: absolute;
+  top: 1%;
+  left: 1.5%;
+  width: clamp(76px, 14cqw, 134px);
+  height: clamp(48px, 8cqh, 74px);
+  font-size: clamp(17px, 2.8cqh, 26px);
+  padding: 0;
+  gap: 0.15em;
+  z-index: 3;
+}
+.move-back .icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  .field:not(.demo) .scene .move-back {
+    top: 1.4%;
+    left: 1%;
+    width: clamp(52px, 18cqw, 116px);
+    height: max(48px, 6.8cqh);
+    font-size: clamp(15px, 4.1cqw, 23px);
+  }
+  .field:not(.demo) .scene .dock {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+  .field:not(.demo) .scene .undo-stack .move-undo {
+    width: 100%;
+    max-width: 160px;
+    flex-direction: row;
+    gap: 0.2em;
+    font-size: clamp(16px, 4cqw, 22px);
+    border-radius: 1.3em;
+  }
+  .field:not(.demo) .scene .move-undo .icon {
+    width: 1.2em;
+  }
+}
+@media (max-width: 550px) {
+  .field:not(.demo) .scene .sign {
+    left: 20%;
+    transform: none;
+    max-width: calc(78% - 106px);
+    min-width: 0;
+    font-size: clamp(14px, 4.1cqw, 21px);
+    white-space: normal;
+    text-align: center;
+    line-height: 1.05;
+    padding-inline: 0.4em;
+  }
+}
+@media (max-width: 550px) and (max-height: 616px) {
+  .field:not(.demo) .scene:has(.guide, .thinking) .move-back {
+    top: 68px;
+    left: 2%;
+    width: 52px;
+  }
+  .field:not(.demo) .scene:has(.guide, .thinking) .top-actions {
+    left: auto;
+    right: 2%;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 551px) {
+  .field:not(.demo) .scene .move-back {
+    top: 4px;
+    width: clamp(52px, 8.3cqw, 92px);
+    height: 48px;
+    left: 1%;
+    font-size: 15px;
+  }
+  .field:not(.demo) .scene .sign {
+    left: max(11%, 64px);
+    width: min(13.5%, calc(25% - 66px));
+    font-size: clamp(13px, 2.1cqw, 18px);
+    padding: 0 0.2em;
+    word-break: break-all;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  .field:not(.demo) .scene .rules {
+    left: 25%;
+    width: calc(73% - 110px);
+  }
+  .field:not(.demo) .scene .rule.long {
+    padding-right: 0.8em;
+    font-size: clamp(14px, 2.1cqw, 19px);
+  }
+  .field:not(.demo) .scene .dock {
+    grid-template-columns: 56px 1fr min(22cqw, 194px);
+  }
+  .field:not(.demo) .scene .undo-stack .move-undo {
+    width: 54px;
+    flex-direction: column;
+    gap: 0;
+    font-size: 13px;
+    border-radius: 16px;
+  }
+}
+
+/* Use a 5+4 tray only for nine cards. A placed number always takes up the same slot. */
+@media (min-width: 761px) and (aspect-ratio > 6/5) and (min-height: 541px) {
+  .field:not(.demo) .scene .dock:has(.rack:is([data-count='8'], [data-count='9'])) {
+    grid-template-columns: 10fr 68fr 19fr;
+    column-gap: 1%;
+  }
+  .scene .rack:is([data-count='8'], [data-count='9']) {
+    --side: min(13cqh, 5.55cqw);
+    gap: 0.9cqw;
+  }
+  .scene .rack[data-count='9'] {
+    --side: min(13cqh, 5.2cqw);
+    gap: 0.55cqw;
+  }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  .field:not(.demo) .scene .rack[data-count='9'] {
+    --side: clamp(48px, min(15cqw, 7.2cqh), 83px);
+    column-gap: 1.2cqw;
+    max-width: calc(5 * var(--side) + 5cqw + 14px);
+  }
+}
+@media (max-height: 639px) and (max-width: 550px),
+  (max-height: 719px) and (min-width: 551px) and (min-height: 541px) and (max-width: 760px) {
+  .field:not(.demo) .scene .rack[data-count='9'] {
+    --side: 48px;
+    max-width: 270px;
+    column-gap: 4px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 551px) {
+  .field:not(.demo) .scene .rack:is([data-count='8'], [data-count='9']) {
+    --side: clamp(48px, 6.2cqw, 54px);
+    column-gap: 0.5cqw;
+    max-width: none;
+  }
+  .field:not(.demo) .scene .dock {
+    grid-template-columns: 56px minmax(0, 1fr) clamp(104px, 17cqw, 180px);
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 551px) and (max-width: 700px) {
+  .field:not(.demo) .scene .rack:is([data-count='8'], [data-count='9']) {
+    column-gap: 2px;
+    border-inline-width: 3px;
+  }
+  .field:not(.demo) .scene .dock {
+    padding-inline: 0;
+    grid-template-columns: 54px minmax(0, 1fr) 108px;
+    column-gap: 3px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 551px) and (max-width: 640px) {
+  .field:not(.demo) .scene .dock:has(:is([data-count='8'], [data-count='9'])) {
+    grid-template-columns: minmax(0, 1fr) 102px;
+    column-gap: 2px;
+    width: 100%;
+  }
+  .field:not(.demo) .scene .dock:has(:is([data-count='8'], [data-count='9'])) .undo-stack {
+    position: absolute;
+    width: 52px;
+    bottom: 83px;
+    left: 1%;
+  }
+  .field:not(.demo) .scene .rack[data-count='9'] {
+    column-gap: 1px;
+    border-width: 1px;
+  }
+  .field:not(.demo) .scene .act-stack {
+    gap: 2px;
+  }
+}
+
+.mini span.changed-cell {
+  outline: 3px solid #75400b;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 6px #ffe055;
+  background: #ffdb66;
+  color: #432609;
+  text-shadow: none;
+}
+.answer-info {
+  background: #fff0c6;
+  border: 2px solid #b57840;
+  padding: 0.55em;
+  border-radius: 18px;
+  margin-bottom: 0.6em;
+  line-height: 1.3;
+  color: #4b2a09;
+}
+.answer-info p {
+  margin: 0.2em auto;
+}
+.answer-info small {
+  font-size: max(14px, 0.8em);
+}
+.answer-info strong {
+  color: #00544d;
+}
+.compare-pair h3 {
+  margin: 0.4em auto;
+}
+@media (max-width: 560px) {
+  .solutions.compare-pair {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .solutions.compare-pair .mini {
+    --side: min(11vw, 46px);
+  }
+}
+
+/* In the smallest landscape layout the undo button shares the left margin with the hint. */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 551px) and (max-width: 640px) {
+  .field:not(.demo) .scene:has(.rack:is([data-count='8'], [data-count='9'])) .hint-bubble {
+    max-height: calc(83cqh - 140px);
+  }
+}

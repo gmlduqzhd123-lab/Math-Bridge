@@ -55,13 +55,13 @@ export function predict(m: Mission, b: Solution) {
     amount: Math.abs(delta),
   }
 }
-export function whyNot(m: Mission, c: number) {
+export function whyNot(m: Mission, c: number, simple = false) {
   for (const k of axes) {
     const pool = m.tiles.filter((v) => v !== c)
     if (!pool.some((x) => pool.some((z) => x !== z && fits(m[k], [x, c, z]))))
       return (
         (k === 'horizontal' ? '가로 ' : '세로 ') +
-        label(m[k], k === 'vertical') +
+        label(m[k], k === 'vertical', simple) +
         ' 규칙에 맞는 두 수를 만들 수 없어.'
       )
   }
@@ -100,7 +100,7 @@ export class Inquiry {
   private helped = false
   private caseIndex = 1
   private caseData?: ReturnType<typeof investigate>
-  handle(a: string, m: Mission, p: Progress, pair: boolean, show: Show, save: () => void) {
+  handle(a: string, m: Mission, p: Progress, pair: boolean, show: Show, save: () => void, simple = false) {
     if (!a.startsWith('study-') && !(a.startsWith('quiz-') && this.puzzle)) return false
     const done = btn('close', '마치기', 'honey')
     const b = p.board as Solution
@@ -148,9 +148,9 @@ export class Inquiry {
         ' 놓기, 가능할까?</p><div class="clue-card">' +
         t.tiles.join(' · ') +
         '</div><p>가로 ' +
-        label(t.horizontal, false) +
+        label(t.horizontal, false, simple) +
         '<br>세로 ' +
-        label(t.vertical, true) +
+        label(t.vertical, true, simple) +
         '</p>'
       show(
         '수학 탐정',
@@ -161,7 +161,7 @@ export class Inquiry {
               (a.endsWith('yes') === !!solution ? '맞았어! ' : '다시 생각해 보자. ') +
               (solution ? '가능해.' : '불가능해.') +
               '</strong>' +
-              (solution ? row(t, solution) : '<p>' + whyNot(t, c) + '</p>') +
+              (solution ? row(t, solution) : '<p>' + whyNot(t, c, simple) + '</p>') +
               bar(btn('study-detect', '한 번 더'), done)),
         'study-panel',
       )
@@ -221,7 +221,7 @@ export class Inquiry {
         save()
       }
       if (won) q.note = this.helped ? '도움을 받아 해결했어요!' : '혼자서 해결했어요!'
-      const view = riddleView(q, done)
+      const view = riddleView(q, done, false, simple)
       show(
         '마무리 다리',
         view.html + (won ? '' : bar(btn('study-hint', '한 칸 도움', 'teal'))),

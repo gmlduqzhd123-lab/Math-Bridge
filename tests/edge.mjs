@@ -186,6 +186,7 @@ export async function recovery(browser, url) {
   await g.click('world-1')
   await g.click('open-01')
   await g.place(4, 4)
+  await g.click('menu')
   await g.click('home')
   await g.click('pair')
   await g.click('world-1')

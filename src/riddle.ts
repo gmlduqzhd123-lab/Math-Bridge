@@ -1,3 +1,4 @@
+import { difference, praise } from './answers.ts'
 import { positions } from './board.ts'
 import { axes, isWinningBoard, fits, line, type Mission, type Board, type Solution } from './rules.ts'
 import { label, axisLabel } from './content.ts'
@@ -86,10 +87,35 @@ export class Riddle {
     }
   }
 }
-export function riddleView(q: Riddle, finish?: string, swap = false) {
+// Work on a disposable copy so a new arrangement never overwrites the scored board.
+export class AnotherWay extends Riddle {
+  constructor(m: Mission, source: Solution) {
+    super(m, source)
+    this.stage = 'solve'
+    this.hidden = [0, 1, 2, 3, 4].filter((i) => i !== 1 || m.lockedCenter === null)
+    this.note = '바꿀 칸을 눌러 비운 다음 다른 수를 놓아 봐!'
+  }
+  override act(a: string) {
+    if (a === 'quiz-reset') {
+      this.board = this.original.slice()
+      this.target = this.pick = null
+      this.note = '처음 만든 다리로 돌아왔어.'
+      return
+    }
+    if (a === 'quiz-check' && difference(this.original, this.board as Solution) === 'same') {
+      this.note = praise(this.original, this.original)
+      return
+    }
+    super.act(a)
+    if (this.stage === 'won') this.note = praise(this.original, this.board as Solution)
+  }
+}
+export function riddleView(q: Riddle, finish?: string, swap = false, simple = false) {
   const creating = q.stage === 'hide',
     won = q.stage === 'won'
-  const rules = axes.map((k) => `<span>${axisLabel(k)} ${label(q.m[k], k === 'vertical')}</span>`).join('')
+  const rules = axes
+    .map((k) => `<span>${axisLabel(k)} ${label(q.m[k], k === 'vertical', simple)}</span>`)
+    .join('')
   const cells = q.board
     .map((v, i) => {
       const change = creating ? !(i === 1 && q.m.lockedCenter !== null) : !won && q.hidden.includes(i)

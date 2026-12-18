@@ -7,8 +7,8 @@ export const difficulties = ['쉬움', '보통', '도전'] as const
 export type Difficulty = 0 | 1 | 2
 export const difficultyHelp = [
   '몇 칸을 미리 채우고 계산을 도와줘요. 일반 문제는 필요한 타일만 보여 줘요.',
-  '첫 세 다리를 차근차근 배워요. 학습 도움을 직접 고를 수 있어요.',
-  '처음부터 스스로 풀어요. 도움이 필요하면 힌트를 눌러요.',
+  '첫 세 다리를 차근차근 배워요. 카드가 최대 8장 나오고 마지막 한 칸에는 숫자만 눌러도 돼요.',
+  '최대 9장에서 골라 마지막 칸까지 직접 놓아요. 도움이 필요하면 힌트를 눌러요.',
 ]
 export const openings = [
   '첫걸음이야! 아래에서 숫자 4를 눌러 줘.',
@@ -118,14 +118,14 @@ export function playingMission(base: Mission, p: Progress) {
     ? (variations(base)[p.variant] ?? base)
     : base
 }
-export function practiceHints(m: Mission, p: Progress): Teaching {
+export function practiceHints(m: Mission, p: Progress, simple = false): Teaching {
   const center = p.board[1]
   const candidate = center !== null ? solveCenter(m, center) : undefined
   return {
-    hint1: '가로 규칙은 ‘' + label(m.horizontal, false) + '’예요. 양쪽 수를 먼저 생각해 봐요.',
+    hint1: '가로 규칙은 ‘' + label(m.horizontal, false, simple) + '’예요. 양쪽 수를 먼저 생각해 봐요.',
     hint2: candidate
       ? '가운데 ' + center + '에 맞는 세로의 두 수를 찾아요. 위에 ' + candidate[3] + '부터 놓아 볼까요?'
-      : '세로 규칙은 ‘' + label(m.vertical, true) + '’예요. 두 줄에 모두 쓸 수 있는 가운데를 찾아요.',
+      : '세로 규칙은 ‘' + label(m.vertical, true, simple) + '’예요. 두 줄에 모두 쓸 수 있는 가운데를 찾아요.',
     teacherNote: '',
   }
 }
@@ -161,7 +161,7 @@ function puzzle(
   return { title, prompt, choices: order, answer: order.indexOf(correct), proof }
 }
 // One optional, self-contained question per new zone badge. No score or storage.
-export function bonusFor(zone: number): Bonus {
+export function bonusFor(zone: number, simple = false): Bonus {
   const n = 2 + Math.floor(zone / 3)
   const triple = (x: number) => [String(x - 1), String(x), String(x + 1)]
   const ask = (name: string, q: string, opts: string[], right: string, why: string) =>
@@ -179,8 +179,8 @@ export function bonusFor(zone: number): Bonus {
       return ask(
         '비밀 규칙',
         `${n} → ${n + 2} → ${n + 4} · 어떤 규칙일까?`,
-        ['1씩 증가', '2씩 증가', '3씩 증가'],
-        '2씩 증가',
+        [1, 2, 3].map((n) => label('D' + n, false, simple)),
+        label('D2', false, simple),
         '두 번 모두 2만큼 커져요.',
       )
     case 2: {

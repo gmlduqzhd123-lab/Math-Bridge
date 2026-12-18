@@ -307,7 +307,7 @@ export async function headers(browser, url) {
             )
               bad.push([id, a, b])
           }
-          for (const control of ['.brand', '.top-actions'])
+          for (const control of ['.move-back', '.top-actions'])
             for (const label of ['.rules', '.who', '.sign']) overlap(control, label)
           overlap('.chat', '.otter')
           overlap('.chat', '.rules')
