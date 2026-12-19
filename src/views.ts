@@ -57,7 +57,7 @@ export function home(s: StudentStore, list: Mission[], course = '') {
         )
       : ''
   return world(
-    `<div class="top-actions"><details class="access"><summary class="ys-pill">${icon('map')} 접속·설치</summary><div class="access-items"><button type="button" data-ys-install>${icon('down')} 앱 설치</button><button type="button" data-qr aria-label="QR 코드로 접속">${icon('qr')} QR 접속</button></div></details>${settingsBtn}${soundBtn(d.settings.sound)}</div>
+    `<div class="top-actions"><button type="button" class="ys-pill" data-ys-install>${icon('down')} <span class="ys-wide">앱 </span>설치</button><button type="button" class="ys-pill" data-qr aria-label="QR 코드로 접속">${icon('qr')} QR</button>${settingsBtn}${soundBtn(d.settings.sound)}</div>
  <div class="intro">${s.temporary ? btn('guest-mode', '공용 체험 · 마치기', 'teal guest-exit') : ''}
  <h1>${logo}<span class="sr">다섯 세계의 모험</span></h1>
  <div class="wood-title" aria-hidden="true"><i></i>다섯 세계의 모험<i></i></div>

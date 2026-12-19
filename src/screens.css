@@ -1073,6 +1073,17 @@ dialog.big {
 .ys-pill:hover {
   background: #fff;
 }
+/* 설치·QR은 메뉴 안에 숨기지 않고 맨 윗줄에 바로 보이게 */
+.ys-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ys-pill .icon {
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
+}
 .ys-credit {
   display: flex;
   flex-wrap: wrap;
